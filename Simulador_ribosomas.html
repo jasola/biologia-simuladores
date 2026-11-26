@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de ribosomas: 70S, 80S y 55S</title>
+<style>
+  :root{--bg:#F7F6F2;--ink:#23262F;--mut:#5B6070;--acc:#534AB7;}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--ink);font-family:"Segoe UI",Calibri,Arial,sans-serif;overflow:hidden}
+  .app{height:100vh;display:flex;gap:12px;padding:10px 12px}
+  .stage{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;background:#fff;border:2px solid var(--acc);border-radius:16px;padding:4px;overflow:hidden}
+  canvas{display:block;background:#fff}
+  .side{width:370px;flex:none;display:flex;flex-direction:column;gap:7px;overflow-y:auto;padding:0 2px 4px 0}
+  h1{font-size:19px;margin:0;line-height:1.2}
+  .sub{color:var(--mut);font-size:12.5px;line-height:1.35}
+  .steps{display:flex;flex-direction:column;gap:6px}
+  button{font:600 14px "Segoe UI",Arial;border:2px solid var(--acc);background:#fff;color:var(--acc);border-radius:10px;padding:7px 12px;cursor:pointer;text-align:left}
+  button.on{background:var(--acc);color:#fff}
+  button:hover{background:#ECEAFB} button.on:hover{background:var(--acc)}
+  button:disabled{opacity:.35;cursor:default}
+  .row{display:flex;gap:8px;align-items:center}
+  .row button{white-space:nowrap;text-align:center;padding:6px 10px}
+  .types{display:flex;gap:6px}
+  .types button{flex:1;text-align:center;padding:6px 4px}
+  .types button.t70.on{background:#1F5FA8;border-color:#1F5FA8;color:#fff}
+  .types button.t70{border-color:#1F5FA8;color:#1F5FA8}
+  .types button.t80.on{background:#16874A;border-color:#16874A;color:#fff}
+  .types button.t80{border-color:#16874A;color:#16874A}
+  .types button.t55.on{background:#C95A12;border-color:#C95A12;color:#fff}
+  .types button.t55{border-color:#C95A12;color:#C95A12}
+  input[type=range]{flex:1;min-width:0;accent-color:var(--acc);height:26px;margin:0}
+  .ticks{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mut);margin:-4px 2px 0}
+  .info{background:#F1EFFB;border-radius:12px;padding:10px 13px;font-size:14.5px;line-height:1.4}
+  .info b{color:var(--acc)}
+  .legend{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;font-size:12.5px;font-weight:600}
+  .chip{display:flex;align-items:center;gap:6px}
+  .dot{width:14px;height:14px;border-radius:50%;display:inline-block;flex:none}
+  .bar{width:18px;height:5px;border-radius:3px;display:inline-block;flex:none}
+  .note{font-size:11.5px;color:var(--mut);line-height:1.35}
+  @media (max-width:860px){
+    body{overflow:auto} .app{height:auto;flex-direction:column}
+    .side{width:100%;overflow:visible}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage" id="stage"><canvas id="cv" width="1000" height="680"></canvas></div>
+  <div class="side">
+    <div>
+      <h1>Ribosomas: 70S, 80S y 55S</h1>
+      <div class="sub">Qué tiene cada ribosoma, dónde está y por qué la S no se suma.</div>
+    </div>
+    <div class="steps">
+      <button id="m0">1 · Ensamblar un ribosoma</button>
+      <button id="m1">2 · Comparar los tres a escala</button>
+      <button id="m2">3 · ¿Por qué la S no se suma?</button>
+    </div>
+    <div class="types" id="types">
+      <button class="t70" id="y0">70S</button>
+      <button class="t80" id="y1">80S</button>
+      <button class="t55" id="y2">55S</button>
+    </div>
+    <div>
+      <div class="row"><input type="range" id="sl" min="0" max="100" value="0" step="1"><button id="bp">▶ Animar</button></div>
+      <div class="ticks"><span id="tk0">Separadas</span><span id="tk1">Ensambladas</span></div>
+    </div>
+    <div class="info" id="info"></div>
+    <div class="legend">
+      <span class="chip"><span class="bar" style="background:#E8710A"></span>ARNr (cadena con tallos)</span>
+      <span class="chip"><span class="dot" style="background:#F2C200;border:1.5px solid #B8860B"></span>Proteínas</span>
+      <span class="chip"><span class="bar" style="background:#F28C28;height:7px"></span>ARNm</span>
+      <span class="chip" style="font-weight:400;color:#5B6070">Tamaños relativos aproximados</span>
+    </div>
+    <div class="note">S = unidades Svedberg (velocidad de sedimentación). El ARNr 5S es una molécula de la subunidad mayor; no es el ribosoma 55S.</div>
+  </div>
+</div>
+<script>
+(function(){
+const W=1000,H=680;
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const dpr=Math.max(1,window.devicePixelRatio||1);
+cv.width=W*dpr; cv.height=H*dpr;
+let g=ctx,TS=1,SHORT=false; const CHIPTXT=n=>SHORT?n:'ARNr '+n;
+const ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);};
+function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
+
+/* ---------- datos ---------- */
+const COLR={s:'#E8710A',l:'#C0392B',f:'#B8860B',m:'#7E57C2'};
+const RIB={
+ '70S':{S:70,where:'Bacterias y cloroplastos',head:'#1F5FA8',
+   line:'#1F5FA8',lfill:'#DCE8F8',sfill:'#ECF3FC',mass:2.5,rr:66,frac:['≈ 2/3 ARNr','≈ 1/3 proteína'],
+   small:{S:30,m:0.9,prot:10,rrna:[{n:'16S',nt:1500,c:COLR.s}]},
+   large:{S:50,m:1.6,prot:15,rrna:[{n:'23S',nt:2900,c:COLR.l},{n:'5S',nt:120,c:COLR.f}]},
+   sum:'30S + 50S = 80, pero se comporta como 70S'},
+ '80S':{S:80,where:'Citoplasma de células eucariotas',head:'#16874A',
+   line:'#16874A',lfill:'#DDF1E6',sfill:'#EDF8F2',mass:4.3,rr:60,frac:['≈ 3/5 ARNr','≈ 2/5 proteína'],
+   small:{S:40,m:1.4,prot:14,rrna:[{n:'18S',nt:1900,c:COLR.s}]},
+   large:{S:60,m:2.8,prot:24,rrna:[{n:'28S',nt:5000,c:COLR.l},{n:'5,8S',nt:160,c:COLR.m},{n:'5S',nt:120,c:COLR.f}]},
+   sum:'40S + 60S = 100, pero se comporta como 80S'},
+ '55S':{S:55,where:'Mitocondrias de mamíferos',head:'#C95A12',
+   line:'#C95A12',lfill:'#FBE6D6',sfill:'#FDF1E7',mass:2.7,rr:31,frac:['≈ 1/3 ARNr','≈ 2/3 proteína'],
+   small:{S:28,m:0.9,prot:20,rrna:[{n:'12S',nt:950,c:COLR.s}]},
+   large:{S:39,m:1.7,prot:32,rrna:[{n:'16S',nt:1560,c:COLR.l}]},
+   sum:'28S + 39S = 67, pero se comporta como 55S'}
+};
+const KEYS=['70S','80S','55S'];
+
+/* ---------- formas ---------- */
+function rrect(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
+function shapePath(s){ if(s.k==='rr') rrect(s.x,s.y,s.w,s.h,s.r); else {g.beginPath(); g.ellipse(s.cx,s.cy,s.rx,s.ry,0,0,Math.PI*2);} }
+function shapesLarge(c){const{cx,cy,w,h}=c;return[
+ {k:'rr',x:cx-w/2,y:cy-h*0.32,w:w,h:h*0.82,r:h*0.26},
+ {k:'e',cx:cx,cy:cy-h*0.34,rx:w*0.16,ry:h*0.17},
+ {k:'e',cx:cx-w*0.38,cy:cy-h*0.28,rx:w*0.09,ry:h*0.15},
+ {k:'e',cx:cx+w*0.37,cy:cy-h*0.30,rx:w*0.08,ry:h*0.16}];}
+function shapesSmall(c){const{cx,cy,w,h}=c;return[
+ {k:'e',cx:cx,cy:cy+h*0.08,rx:w/2,ry:h*0.40},
+ {k:'e',cx:cx-w*0.20,cy:cy-h*0.20,rx:w*0.24,ry:h*0.30},
+ {k:'e',cx:cx+w*0.30,cy:cy-h*0.05,rx:w*0.14,ry:h*0.18}];}
+function drawUnion(shapes,fill,line,lw){
+  g.lineJoin='round'; g.strokeStyle=line; g.lineWidth=lw*2;
+  shapes.forEach(s=>{shapePath(s);g.stroke();});
+  g.fillStyle=fill; shapes.forEach(s=>{shapePath(s);g.fill();});
+}
+function squiggle(cx,cy,rx,ry,turns,seed,col,lw){
+  const R=rng(seed); const a=2+Math.floor(R()*2),b=3+Math.floor(R()*2),c2=5+Math.floor(R()*2),d=4+Math.floor(R()*2);
+  const p1=R()*6.28,p2=R()*6.28,p3=R()*6.28,p4=R()*6.28; const N=Math.max(80,Math.round(turns*90));
+  const pts=[]; for(let i=0;i<=N;i++){const t=i/N*Math.PI*2*turns; pts.push([cx+rx*(0.78*Math.sin(a*t/turns+p1)+0.22*Math.sin(c2*t+p3)),cy+ry*(0.78*Math.sin(b*t/turns+p2)+0.22*Math.cos(d*t+p4))]);}
+  g.lineCap='round'; g.lineJoin='round';
+  g.strokeStyle='rgba(255,255,255,.9)'; g.lineWidth=lw+3; g.beginPath(); pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.stroke();
+  g.strokeStyle=col; g.lineWidth=lw; g.beginPath(); pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.stroke();
+}
+function hairpin(cx,cy,len,col,lw){
+  const hw=Math.max(4,len*0.16);
+  g.lineCap='round'; g.lineJoin='round';
+  const path=()=>{g.beginPath(); g.moveTo(cx-hw,cy+len/2); g.lineTo(cx-hw,cy-len*0.18); g.arc(cx,cy-len*0.18,hw,Math.PI,0); g.lineTo(cx+hw,cy+len/2);};
+  g.strokeStyle='rgba(255,255,255,.9)'; g.lineWidth=lw+3; path(); g.stroke();
+  g.strokeStyle=col; g.lineWidth=lw; path(); g.stroke();
+  g.lineWidth=1.6; g.strokeStyle=col; for(let y=cy-len*0.05;y<cy+len/2-3;y+=len*0.14){g.beginPath(); g.moveTo(cx-hw,y); g.lineTo(cx+hw,y); g.stroke();}
+}
+function chip(txt,x,y,col,fs){
+  g.font='700 '+fs+'px Segoe UI,Arial'; const w=g.measureText(txt).width+14,h=fs+8;
+  g.fillStyle=col; rrect(x-w/2,y-h/2,w,h,h/2); g.fill();
+  g.fillStyle='#fff'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(txt,x,y+1);
+}
+function drawSub(kind,sub,c,Z,rib,seed,labels){
+  const shapes=kind==='large'?shapesLarge(c):shapesSmall(c);
+  drawUnion(shapes,kind==='large'?rib.lfill:rib.sfill,rib.line,2.2*Z+0.8);
+  const ex=kind==='large'?{cx:c.cx,cy:c.cy+0.05*c.h,rx:0.38*c.w,ry:0.25*c.h}:{cx:c.cx,cy:c.cy+0.03*c.h,rx:0.36*c.w,ry:0.22*c.h};
+  const chips=[]; const lw=3.2*Z+0.6;
+  sub.rrna.forEach((r,i)=>{
+    if(i===0){ squiggle(ex.cx,ex.cy,ex.rx,ex.ry,Math.max(0.9,r.nt/1500),seed+i*7,r.c,lw); chips.push([r.n,c.cx,ex.cy,r.c]); }
+    else { const ox=(i===1?0.27:-0.27)*c.w, oy=0.19*c.h; hairpin(c.cx+ox,c.cy+oy-0.02*c.h,0.2*c.h,r.c,lw*0.9); chips.push([r.n,c.cx+ox,c.cy+oy+0.16*c.h,r.c]); }
+  });
+  // proteínas
+  { const fs0=Math.max(11,13*Z)*TS; g.font='700 '+fs0+'px Segoe UI,Arial'; chips.forEach(q=>{q[4]=(g.measureText(CHIPTXT(q[0])).width+14)/2; q[5]=(fs0+8)/2;}); }
+  const R=rng(seed*13+5); let placed=0,tries=0; const dots=[]; const bx=c.cx,by=c.cy+0.05*c.h,brx=(kind==='large'?0.46:0.44)*c.w,bry=(kind==='large'?0.34:0.30)*c.h;
+  while(placed<sub.prot&&tries<600){tries++; const x=bx+(R()*2-1)*brx,y=by+(R()*2-1)*bry; if(((x-bx)/brx)**2+((y-by)/bry)**2>1) continue;
+    if(chips.some(q=>Math.abs(q[1]-x)<q[4]+8&&Math.abs(q[2]-y)<q[5]+8)) continue;
+    if(dots.some(q=>Math.hypot(q[0]-x,q[1]-y)<12*Z+4)) continue;
+    g.fillStyle='#F2C200'; g.strokeStyle='#B8860B'; g.lineWidth=1.2; g.beginPath(); g.arc(x,y,4.8*Z+1,0,Math.PI*2); g.fill(); g.stroke(); dots.push([x,y]); placed++; }
+  if(labels) chips.forEach(q=>chip(CHIPTXT(q[0]),q[1],q[2],q[3],Math.max(11,13*Z)*TS));
+}
+
+/* ---------- disposición de un ribosoma ---------- */
+const DL=[200,150],DS=[170,90];
+function dims(type,Z){const r=RIB[type];const kl=Math.sqrt(r.large.m/1.6),ks=Math.sqrt(r.small.m/0.9);
+  return{L:{w:DL[0]*kl*Z,h:DL[1]*kl*Z},S:{w:DS[0]*ks*Z,h:DS[1]*ks*Z}};}
+function layout(type,Z,cx,cyMid,t,sepK){
+  const d=dims(type,Z),gap=8*Z,tot=d.L.h+gap+d.S.h,te=ss(0,1,t),sep=(sepK||60)*Z*(1-te);
+  const top=cyMid-tot/2; const cyL=top+d.L.h/2,cyS=cyL+d.L.h/2+gap+d.S.h/2;
+  return{L:{cx:cx,cy:cyL-sep,w:d.L.w,h:d.L.h},S:{cx:cx,cy:cyS+sep,w:d.S.w,h:d.S.h},yB:cyL+d.L.h/2+gap/2,te:te,tot:tot};
+}
+function drawRib(type,cx,cyMid,Z,t,opt){
+  opt=opt||{}; const r=RIB[type],L=layout(type,Z,cx,cyMid,t,opt.sep);
+  const idx=KEYS.indexOf(type)+1;
+  // ARNm entre subunidades
+  const ma=ss(0.7,1,t)*(opt.mrna===false?0:1);
+  if(ma>0.02){ g.globalAlpha=ma; g.strokeStyle='#F28C28'; g.lineWidth=5*Z+1; g.lineCap='round'; g.beginPath(); const x0=L.L.cx-L.L.w*0.62,x1=L.L.cx+L.L.w*0.62;
+    g.moveTo(x0,L.yB+3*Math.sin(0)); for(let i=0;i<=40;i++){const x=x0+(x1-x0)*i/40; g.lineTo(x,L.yB+2.5*Z*Math.sin(i*0.55));} g.stroke(); g.globalAlpha=1; }
+  drawSub('large',r.large,L.L,Z,r,idx*11,opt.labels!==false);
+  drawSub('small',r.small,L.S,Z,r,idx*11+3,opt.labels!==false);
+  return L;
+}
+
+/* ---------- modos ---------- */
+let mode=0,type=0,val=[0,1,0];
+function modeA(t){
+  g.clearRect(0,0,W,H); g.fillStyle='#fff'; g.fillRect(0,0,W,H);
+  const key=KEYS[type],r=RIB[key],Z=1.35,cx=410,cyMid=345;
+  const L=drawRib(key,cx,cyMid,Z,t);
+  // etiquetas de subunidades
+  g.textBaseline='middle';
+  g.textAlign='right'; g.fillStyle=r.line; g.font='700 18px Segoe UI,Arial';
+  g.fillText('Subunidad mayor',L.L.cx-L.L.w/2-18,L.L.cy-8); g.font='800 30px Segoe UI,Arial'; g.fillText(r.large.S+'S',L.L.cx-L.L.w/2-18,L.L.cy+22);
+  g.font='700 18px Segoe UI,Arial'; g.fillText('Subunidad menor',L.S.cx-L.S.w/2-18,L.S.cy-8); g.font='800 30px Segoe UI,Arial'; g.fillText(r.small.S+'S',L.S.cx-L.S.w/2-18,L.S.cy+22);
+  // ARNm
+  const ma=ss(0.7,1,t); if(ma>0.02){ g.globalAlpha=ma; g.fillStyle='#C26A10'; g.textAlign='left'; g.font='700 15px Segoe UI,Arial'; g.fillText('ARNm',L.L.cx+L.L.w*0.62+10,L.yB); g.globalAlpha=1; }
+  // cabecera: dónde está
+  g.textAlign='left'; chipBig('Dónde está: '+r.where,24,32,r.head);
+  // ribosoma completo
+  const fa=ss(0.88,1,t); if(fa>0.02){ g.globalAlpha=fa; g.textAlign='center'; g.fillStyle=r.head; g.font='800 34px Segoe UI,Arial'; g.fillText('Ribosoma '+key,cx,H-62); g.fillStyle='#4A4F5E'; g.font='600 16px Segoe UI,Arial'; g.fillText(r.sum+': la S no se suma',cx,H-30); g.globalAlpha=1; }
+  // composición
+  const bx=820,by=150,bw=84,bh=330,rr=r.rr/100;
+  g.textAlign='center'; g.fillStyle='#3A3F4E'; g.font='700 15px Segoe UI,Arial'; g.fillText('Composición',bx+bw/2,by-30); g.font='600 12px Segoe UI,Arial'; g.fillStyle='#6B7080'; g.fillText('(aproximada)',bx+bw/2,by-12);
+  g.fillStyle='#F2C200'; g.fillRect(bx,by,bw,bh*(1-rr)); g.fillStyle='#E8710A'; g.fillRect(bx,by+bh*(1-rr),bw,bh*rr);
+  g.strokeStyle='#3A3F4E'; g.lineWidth=2; g.strokeRect(bx,by,bw,bh);
+  g.fillStyle='#fff'; g.font='700 14px Segoe UI,Arial'; g.fillStyle='#7A5A00'; g.fillText('proteína',bx+bw/2,by+bh*(1-rr)/2);
+  g.fillStyle='#fff'; g.fillText('ARNr',bx+bw/2,by+bh*(1-rr)+bh*rr/2);
+  g.fillStyle='#3A3F4E'; g.font='700 14px Segoe UI,Arial'; g.fillText(r.frac[1],bx+bw/2,by+bh+22); g.fillText(r.frac[0],bx+bw/2,by+bh+42);
+}
+function chipBig(txt,x,y,col){ g.font='700 17px Segoe UI,Arial'; const w=g.measureText(txt).width+26,h=34; g.fillStyle=col; rrect(x,y-h/2,w,h,h/2); g.fill(); g.fillStyle='#fff'; g.textAlign='left'; g.textBaseline='middle'; g.fillText(txt,x+13,y+1); }
+
+function modeB(t){
+  g.clearRect(0,0,W,H); g.fillStyle='#fff'; g.fillRect(0,0,W,H);
+  const xs=[170,500,830],Z=0.98;
+  KEYS.forEach((k,i)=>{
+    const r=RIB[k];
+    g.textAlign='center'; g.textBaseline='middle'; g.fillStyle=r.head; g.font='800 30px Segoe UI,Arial'; g.fillText('Ribosoma '+k,xs[i],52);
+    g.font='600 14px Segoe UI,Arial'; g.fillStyle='#4A4F5E'; g.fillText(r.where,xs[i],84);
+    drawRib(k,xs[i],300,Z,t,{sep:38});
+    // barra de composición
+    const bw=220,bh=26,bx=xs[i]-bw/2,by=500,rr=r.rr/100;
+    g.fillStyle='#E8710A'; g.fillRect(bx,by,bw*rr,bh); g.fillStyle='#F2C200'; g.fillRect(bx+bw*rr,by,bw*(1-rr),bh); g.strokeStyle='#3A3F4E'; g.lineWidth=2; g.strokeRect(bx,by,bw,bh);
+    g.font='700 13px Segoe UI,Arial'; g.fillStyle='#fff'; g.fillText('ARNr',bx+bw*rr/2,by+bh/2+1); g.fillStyle='#7A5A00'; g.fillText('proteína',bx+bw*rr+bw*(1-rr)/2,by+bh/2+1);
+    g.fillStyle='#3A3F4E'; g.font='700 14px Segoe UI,Arial'; g.fillText(r.frac[0]+'  ·  '+r.frac[1],xs[i],by+bh+24);
+    g.font='600 14px Segoe UI,Arial'; g.fillStyle=r.line; g.fillText(r.small.S+'S + '+r.large.S+'S  →  '+k,xs[i],by+bh+56);
+  });
+  g.fillStyle='#6B7080'; g.font='600 13px Segoe UI,Arial'; g.textAlign='center'; g.fillText('Tamaño relativo aproximado (según su masa). El 80S es el mayor; el 55S es el que más proteína lleva.',W/2,H-24);
+}
+
+function modeC(t){
+  g.clearRect(0,0,W,H); g.fillStyle='#fff'; g.fillRect(0,0,W,H);
+  const xs=[190,500,810],y0=118,y1=572,tw=120;
+  g.textAlign='center'; g.textBaseline='middle';
+  KEYS.forEach((k,i)=>{
+    const r=RIB[k],x=xs[i];
+    g.fillStyle=r.head; g.font='800 20px Segoe UI,Arial'; g.fillText(k==='55S'?'Mitocondria (55S)':k==='80S'?'Eucariota (80S)':'Bacteria (70S)',x,54);
+    g.font='600 13px Segoe UI,Arial'; g.fillStyle='#4A4F5E'; g.fillText(r.where,x,78);
+    // tubo
+    const gr=g.createLinearGradient(0,y0,0,y1); gr.addColorStop(0,'#FFFFFF'); gr.addColorStop(1,'#E6D9BF');
+    g.fillStyle=gr; rrect(x-tw/2,y0,tw,y1-y0,18); g.fill(); g.strokeStyle='#7C7F8C'; g.lineWidth=3; rrect(x-tw/2,y0,tw,y1-y0,18); g.stroke();
+    // bandas
+    const bands=[{S:r.small.S,l:r.small.S+'S',c:r.sfill,k:'sub. menor'},{S:r.large.S,l:r.large.S+'S',c:r.lfill,k:'sub. mayor'},{S:r.S,l:k,c:r.head,k:'ribosoma'}];
+    bands.forEach((b,j)=>{
+      const d=y0+22+(y1-y0-60)*(b.S/90)*t, ww=(j===2?92:70), hh=(j===2?20:15);
+      g.fillStyle=b.c; g.strokeStyle=r.head; g.lineWidth=2.4; g.beginPath(); g.ellipse(x,d,ww/2,hh/2,0,0,Math.PI*2); g.fill(); g.stroke();
+      g.textAlign='left'; g.fillStyle=r.head; g.font='700 15px Segoe UI,Arial'; g.fillText(b.l,x+tw/2+10,d); g.font='500 12px Segoe UI,Arial'; g.fillStyle='#6B7080'; g.fillText(b.k,x+tw/2+10+34+(b.l.length>3?4:0),d+0); g.textAlign='center';
+    });
+    const fa=ss(0.75,1,t); if(fa>0.02){ g.globalAlpha=fa; g.fillStyle='#3A3F4E'; g.font='700 14px Segoe UI,Arial'; const pp=r.sum.split(', pero '); g.fillText(pp[0],x,y1+26); g.fillStyle=r.head; g.fillText('pero '+pp[1],x,y1+46); g.globalAlpha=1; }
+  });
+  g.fillStyle='#6B7080'; g.font='600 13px Segoe UI,Arial'; g.textAlign='left'; g.fillText('↓ sedimentación: más S = baja más rápido',24,H-18);
+  g.textAlign='right'; g.fillText('Mueve el deslizador (tiempo de centrifugación)',W-24,H-18);
+}
+
+/* ---------- textos ---------- */
+const TXT={
+ A:{
+  '70S':"<b>Ribosoma 70S · bacterias y cloroplastos.</b> Subunidad menor <b>30S</b>: ARNr 16S + proteínas. Subunidad mayor <b>50S</b>: ARNr 23S y 5S + proteínas. Al ensamblarse (mueve el deslizador), el ARNm queda entre las dos. Ojo: 30 + 50 = 80, pero el ribosoma sedimenta como <b>70S</b>. <b>Ciclo:</b> separadas, las subunidades se juntan para traducir un ARNm y se separan al terminar.",
+  '80S':"<b>Ribosoma 80S · citoplasma de células eucariotas.</b> Subunidad menor <b>40S</b>: ARNr 18S + proteínas. Subunidad mayor <b>60S</b>: ARNr 28S, 5,8S y 5S + proteínas. Es el ribosoma más grande. Está libre en el citosol o unido al retículo rugoso; el ARNr se sintetiza en el nucléolo. <b>Ciclo:</b> separadas, las subunidades se juntan para traducir un ARNm y se separan al terminar.",
+  '55S':"<b>Ribosoma 55S · mitocondrias de mamíferos.</b> Subunidad menor <b>28S</b>: ARNr 12S + proteínas. Subunidad mayor <b>39S</b>: ARNr 16S + proteínas. Tiene <b>más proteína que ARNr</b> (al revés que el 70S y el 80S). Recuerda al bacteriano por el origen endosimbionte de la mitocondria. <b>Ciclo:</b> separadas, las subunidades se juntan para traducir un ARNm y se separan al terminar."
+ },
+ B:"<b>Comparar a escala.</b> El <b>80S</b> es el mayor. El <b>55S</b> es parecido en tamaño al 70S pero tiene mucho menos ARNr y mucha más proteína (barra de abajo). Mueve el deslizador para separar o juntar las subunidades de los tres a la vez.",
+ C:"<b>¿Por qué la S no se suma?</b> La S (Svedberg) mide <b>con qué velocidad sedimenta</b> una partícula en la ultracentrífuga, no su masa: depende de la masa y de la forma. Al unirse, las dos subunidades se compactan y sedimentan menos de lo que suman: 30S + 50S = <b>70S</b>. Aumenta el tiempo y mira en qué orden bajan las bandas."
+};
+
+/* ---------- control ---------- */
+const info=document.getElementById('info'),sl=document.getElementById('sl');
+function setInfo(){ info.innerHTML= mode===0?TXT.A[KEYS[type]]:mode===1?TXT.B:TXT.C; }
+function render(){
+  const t=val[mode];
+  if(mode===0) modeA(t); else if(mode===1) modeB(t); else modeC(t);
+  sl.value=Math.round(t*100);
+  [0,1,2].forEach(i=>{document.getElementById('m'+i).classList.toggle('on',mode===i);document.getElementById('y'+i).classList.toggle('on',mode===0&&type===i);document.getElementById('y'+i).disabled=(mode!==0);});
+  document.getElementById('tk0').textContent=mode===2?'t = 0':'Separadas';
+  document.getElementById('tk1').textContent=mode===2?'tiempo de centrifugación →':'Ensambladas';
+  setInfo();
+}
+let timer=null;
+function stop(){ if(timer){clearInterval(timer);timer=null;} document.getElementById('bp').textContent='▶ Animar'; }
+function setMode(m){ stop(); mode=m; render(); }
+[0,1,2].forEach(i=>{document.getElementById('m'+i).onclick=()=>setMode(i); document.getElementById('y'+i).onclick=()=>{stop();type=i;render();};});
+sl.oninput=e=>{stop(); val[mode]=e.target.value/100; render();};
+document.getElementById('bp').onclick=()=>{ if(timer){stop();return;} val[mode]=0; render(); document.getElementById('bp').textContent='⏸ Pausa';
+  const t0=performance.now(),dur=4500; timer=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/dur); val[mode]=k; render(); if(k>=1) stop();},30); };
+function fit(){ if(window.innerWidth<=860){cv.style.width='100%';cv.style.height='auto';return;} const st=document.getElementById('stage'); const w=st.clientWidth-8,h=st.clientHeight-8; const k=Math.min(w/W,h/H); cv.style.width=Math.floor(W*k)+'px'; cv.style.height=Math.floor(H*k)+'px'; }
+window.addEventListener('resize',fit);
+const qs=new URLSearchParams(location.search);
+if(qs.get('m')!==null) mode=parseInt(qs.get('m'))||0; if(qs.get('y')!==null) type=parseInt(qs.get('y'))||0; if(qs.get('t')!==null) val[mode]=parseFloat(qs.get('t'))||0;
+g.setTransform(dpr,0,0,dpr,0,0);
+fit(); render();
+window.__set=(m,y,t)=>{mode=m;type=y;val[m]=t;render();};
+// exportación para las diapositivas: ribosoma ensamblado de un tipo
+window.__exportRib=function(k,pw,ph,Z){
+  const oc=document.createElement('canvas'); oc.width=pw; oc.height=ph; const o=oc.getContext('2d'); const old=g; g=o; TS=2.3; SHORT=true;
+  o.fillStyle='#F7F6F2'; o.fillRect(0,0,pw,ph);
+  const r=RIB[k],cx=pw*0.62,cyMid=ph*0.5; const L=drawRib(k,cx,cyMid,Z,1,{});
+  o.textBaseline='middle'; o.textAlign='right'; o.fillStyle=r.line;
+  o.font='800 58px Segoe UI,Arial';
+  o.fillText(r.large.S+'S',L.L.cx-L.L.w/2-14,L.L.cy); o.fillText(r.small.S+'S',L.S.cx-L.S.w/2-14,L.S.cy);
+  g=old; TS=1; SHORT=false; return oc.toDataURL('image/png');
+};
+})();
+</script>
+</body>
+</html>

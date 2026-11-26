@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador ARNt: de la cadena al trébol y a la L</title>
+<style>
+  :root{--bg:#F7F6F2;--card:#fff;--ink:#23262F;--mut:#5B6070;--acc:#534AB7;
+        --c-acc:#D35400;--c-D:#1858A5;--c-ant:#C0392B;--c-T:#0F6E56;--c-j:#6B7280;}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--ink);font-family:"Segoe UI",Calibri,Arial,sans-serif;overflow:hidden}
+  .app{height:100vh;display:flex;gap:12px;padding:10px 12px}
+  .stage{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;background:#fff;border:2px solid var(--acc);border-radius:16px;padding:4px;overflow:hidden}
+  canvas{display:block;background:#fff}
+  .side{width:370px;flex:none;display:flex;flex-direction:column;gap:7px;overflow-y:auto;padding:0 2px 4px 0}
+  h1{font-size:19px;margin:0;line-height:1.2}
+  .sub{color:var(--mut);font-size:12.5px;line-height:1.35}
+  .steps{display:flex;flex-direction:column;gap:6px}
+  button{font:600 14px "Segoe UI",Arial;border:2px solid var(--acc);background:#fff;color:var(--acc);border-radius:10px;padding:7px 12px;cursor:pointer;text-align:left}
+  button.on{background:var(--acc);color:#fff}
+  button:hover{background:#ECEAFB} button.on:hover{background:var(--acc)}
+  .row{display:flex;gap:8px;align-items:center}
+  .row button{white-space:nowrap;text-align:center;padding:6px 10px}
+  input[type=range]{flex:1;min-width:0;accent-color:var(--acc);height:26px;margin:0}
+  .ticks{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mut);margin:-4px 2px 0}
+  .info{background:#F1EFFB;border-radius:12px;padding:10px 13px;font-size:14.5px;line-height:1.4}
+  .info b{color:var(--acc)}
+  .hover{font-size:12.5px;color:var(--mut);line-height:1.3;min-height:32px}
+  .legend{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;font-size:12.5px;font-weight:600}
+  .chip{display:flex;align-items:center;gap:6px}
+  .dot{width:14px;height:14px;border-radius:50%;display:inline-block;flex:none}
+  .legnote{grid-column:1/3;font-weight:400;color:var(--mut)}
+  .note{font-size:11.5px;color:var(--mut);line-height:1.35}
+  @media (max-width:860px){
+    body{overflow:auto} .app{height:auto;flex-direction:column}
+    .side{width:100%;overflow:visible}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage" id="stage"><canvas id="cv" width="980" height="680"></canvas></div>
+  <div class="side">
+    <div>
+      <h1>ARNt: de la cadena a la forma funcional</h1>
+      <div class="sub">ARNt-Phe de levadura (76 nucleótidos reales). Pasa el ratón sobre un nucleótido.</div>
+    </div>
+    <div class="steps">
+      <button id="b0">1 · Cadena lineal</button>
+      <button id="b1">2 · Mapa plano (trébol)</button>
+      <button id="b2">3 · Forma real (L)</button>
+    </div>
+    <div>
+      <div class="row"><input type="range" id="sl" min="0" max="200" value="0" step="1"><button id="bp">▶ Animar</button></div>
+      <div class="ticks"><span>Secuencia</span><span>Trébol (plano)</span><span>L (real)</span></div>
+    </div>
+    <div class="info" id="info"></div>
+    <div class="hover" id="hv"></div>
+    <div class="legend">
+      <span class="chip"><span class="dot" style="background:var(--c-acc)"></span>Brazo aceptor</span>
+      <span class="chip"><span class="dot" style="background:var(--c-D)"></span>Brazo D</span>
+      <span class="chip"><span class="dot" style="background:var(--c-ant)"></span>Brazo del anticodón</span>
+      <span class="chip"><span class="dot" style="background:var(--c-T)"></span>Brazo T</span>
+      <span class="chip"><span class="dot" style="background:var(--c-j)"></span>Unión</span>
+      <span class="legnote">Círculo lleno = apareado (tallo) · círculo claro = sin pareja (bucle).</span>
+    </div>
+    <div class="note">D, T y Ψ son bases modificadas (no se aparean).</div>
+  </div>
+</div>
+<script>
+(function(){
+const SEQ="GCGGAUUUAGCUCAGUUGGGAGAGCGCCAGACUGAAGAUCUGGAGGUCCUGUGUUCGAUCCACAGAAUUCGCACCA";
+const N=76; if(SEQ.length!==N) console.error('longitud',SEQ.length);
+const MOD={16:'D',17:'D',54:'T',55:'Ψ'};
+const PAIRS=[[1,72],[2,71],[3,70],[4,69],[5,68],[6,67],[7,66],[10,25],[11,24],[12,23],[13,22],[27,43],[28,42],[29,41],[30,40],[31,39],[49,65],[50,64],[51,63],[52,62],[53,61]];
+const partner={}; PAIRS.forEach(([a,b])=>{partner[a]=b;partner[b]=a;});
+const COL={acc:'#D35400',D:'#1858A5',ant:'#C0392B',T:'#0F6E56',j:'#6B7280'};
+const ARMNAME={acc:'brazo aceptor',D:'brazo D',ant:'brazo del anticodón',T:'brazo T',j:'región de unión'};
+function arm(n){ if(n<=7||n>=66) return 'acc'; if(n<=9) return 'j'; if(n<=25) return 'D'; if(n===26) return 'j'; if(n<=43) return 'ant'; if(n<=48) return 'j'; return 'T'; }
+const base=n=>SEQ[n-1];
+const letter=n=>MOD[n]||SEQ[n-1];
+
+/* ---------- geometría ---------- */
+const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+const norm=a=>{a%=2*Math.PI;return a<0?a+2*Math.PI:a;};
+function loopPts(A,B,out,k,Rl){
+  const mx=(A[0]+B[0])/2,my=(A[1]+B[1])/2,d=Math.hypot(B[0]-A[0],B[1]-A[1]);
+  const on=Math.hypot(out[0],out[1]),ox=out[0]/on,oy=out[1]/on;
+  const h=Math.sqrt(Math.max(Rl*Rl-d*d/4,0));
+  const cx=mx+ox*h,cy=my+oy*h;
+  const aA=Math.atan2(A[1]-cy,A[0]-cx),aB=Math.atan2(B[1]-cy,B[0]-cx),aF=Math.atan2(oy,ox);
+  const dF=norm(aF-aA),dB=norm(aB-aA);
+  let sgn,tot; if(dF<dB){sgn=1;tot=dB;}else{sgn=-1;tot=norm(aA-aB);}
+  const r=[]; for(let i=1;i<=k;i++){const a=aA+sgn*tot*i/(k+1); r.push([cx+Rl*Math.cos(a),cy+Rl*Math.sin(a)]);}
+  return r;
+}
+function bez(A,B,off,k){
+  const mx=(A[0]+B[0])/2,my=(A[1]+B[1])/2,dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy);
+  const C=[mx+(-dy/L)*off,my+(dx/L)*off]; const r=[];
+  const f=t=>[(1-t)*(1-t)*A[0]+2*t*(1-t)*C[0]+t*t*B[0],(1-t)*(1-t)*A[1]+2*t*(1-t)*C[1]+t*t*B[1]];
+  const M=400,pts=[],cum=[0]; for(let i=0;i<=M;i++){pts.push(f(i/M)); if(i>0) cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));}
+  for(let i=1;i<=k;i++){const target=cum[M]*i/(k+1); let j=1; while(j<M&&cum[j]<target) j++; r.push(pts[j]);}
+  return r;
+}
+function put(P,start,pts){pts.forEach((p,i)=>P[start+i]=p);}
+
+/* Estado 0: cadena en cuatro filas */
+const P0=[]; for(let n=1;n<=N;n++){const r=Math.floor((n-1)/19),c=(n-1)%19; P0[n]=[95+c*44,110+r*118];}
+
+/* Estado 1: trébol */
+const P1=[];
+(function(){
+  const cx=490,xl=cx-18,xr=cx+18,y0=150;
+  for(let k=1;k<=7;k++) P1[k]=[xl,y0+24*(k-1)];
+  for(let n=66;n<=72;n++) P1[n]=[xr,y0+24*(72-n)];
+  for(let n=73;n<=76;n++) P1[n]=[xr,y0-24*(n-72)];
+  const xD0=410,yD1=332,yD2=368;
+  for(let q=0;q<4;q++){P1[10+q]=[xD0-28*q,yD1]; P1[25-q]=[xD0-28*q,yD2];}
+  put(P1,8,[lerp(P1[7],P1[10],1/3),lerp(P1[7],P1[10],2/3)]);
+  put(P1,14,loopPts(P1[13],P1[22],[-1,0],8,44));
+  for(let q=0;q<5;q++){P1[27+q]=[xl,404+24*q]; P1[43-q]=[xr,404+24*q];}
+  P1[26]=lerp(P1[25],P1[27],0.5);
+  put(P1,32,loopPts(P1[31],P1[39],[0,1],7,38));
+  const xT0=570;
+  for(let q=0;q<5;q++){P1[49+q]=[xT0+28*q,368]; P1[65-q]=[xT0+28*q,332];}
+  put(P1,54,loopPts(P1[53],P1[61],[1,0],7,38));
+  put(P1,44,bez(P1[43],P1[49],115,5));
+})();
+
+/* Estado 2: forma de L (codo arriba a la izquierda, brazo aceptor/T horizontal, brazo anticodón/D vertical) */
+const P2=[];
+(function(){
+  const xc0=380,Yt=150,Yb=186; const xc=c=>xc0+24*c;
+  const bottom=[53,52,51,50,49,7,6,5,4,3,2,1], top=[61,62,63,64,65,66,67,68,69,70,71,72];
+  bottom.forEach((n,c)=>P2[n]=[xc(c),Yb]); top.forEach((n,c)=>P2[n]=[xc(c),Yt]);
+  for(let n=73;n<=76;n++) P2[n]=[xc(11)+24*(n-72),Yt];
+  put(P2,54,loopPts(P2[53],P2[61],[-1,0],7,38));
+  const xh=342,yh0=300,yp=p=>p<=4?yh0+24*(p-1):yh0+24*3+50+24*(p-5);
+  [13,12,11,10,43,42,41,40,39].forEach((n,i)=>P2[n]=[xh+18,yp(i+1)]);
+  [22,23,24,25,27,28,29,30,31].forEach((n,i)=>P2[n]=[xh-18,yp(i+1)]);
+  P2[26]=[xh-18,(yp(4)+yp(5))/2];
+  put(P2,14,loopPts(P2[13],P2[22],[0,-1],8,44));
+  put(P2,32,loopPts(P2[31],P2[39],[0,1],7,38));
+  put(P2,8,bez(P2[7],P2[10],-30,2));
+  put(P2,44,bez(P2[43],P2[49],70,5));
+})();
+
+/* etiquetas de brazos por estado: [x,y,alineación] */
+const LAB={
+  acc:{1:[538,196,'l'],2:[572,122,'c']},
+  D:{1:[368,306,'c'],2:[300,352,'r']},
+  ant:{1:[542,470,'l'],2:[300,470,'r']},
+  T:{1:[626,306,'c'],2:[428,122,'c']}
+};
+const LABTXT={acc:'Brazo aceptor',D:'Brazo D',ant:'Brazo del anticodón',T:'Brazo T'};
+
+/* ---------- dibujo ---------- */
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const dpr=Math.max(1,window.devicePixelRatio||1),W=980,H=680;
+cv.width=W*dpr; cv.height=H*dpr;
+const ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);};
+let T=0, hover=0, cur=[];
+function posAt(n,t){ if(t<=1){return lerp(P0[n],P1[n],ss(0,1,t));} return lerp(P1[n],P2[n],ss(0,1,t-1)); }
+function R(t){ return 14-3*Math.min(t,1); }
+function hexA(h,a){return h+(Math.round(a*255)).toString(16).padStart(2,'0');}
+const tint={acc:'#FBE9DD',D:'#E3ECF9',ant:'#FBE3E0',T:'#DDF1E8',j:'#ECEDF0'};
+
+function draw(t){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,W,H); ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,H);
+  const r=R(t); const p=[]; for(let n=1;n<=N;n++) p[n]=posAt(n,t); cur=p;
+  const hopA=t<=1?1-ss(0,0.5,t):0;
+  const straightA=t<=1?ss(0.3,0.8,t):1;
+  /* cadena */
+  ctx.lineCap='round'; ctx.lineWidth=3.2;
+  for(let n=1;n<N;n++){
+    const hop=(n===19||n===38||n===57);
+    const a=hop?straightA:1; if(a<0.02) continue;
+    ctx.strokeStyle='rgba(120,126,142,'+(0.75*a)+')';
+    ctx.beginPath(); ctx.moveTo(p[n][0],p[n][1]); ctx.lineTo(p[n+1][0],p[n+1][1]); ctx.stroke();
+  }
+  if(hopA>0.02){ // conectores entre filas en la cadena lineal
+    ctx.strokeStyle='rgba(120,126,142,'+(0.7*hopA)+')'; ctx.setLineDash([6,6]);
+    [19,38,57].forEach(n=>{const a=p[n],b=p[n+1]; ctx.beginPath(); ctx.moveTo(a[0]+r,a[1]); ctx.bezierCurveTo(a[0]+50,a[1]+40,b[0]-50,b[1]-40,b[0]-r,b[1]); ctx.stroke();});
+    ctx.setLineDash([]);
+  }
+  /* parejas */
+  const pa=t<=1?Math.pow(ss(0.45,1,t),2):1;
+  if(pa>0.02){
+    ctx.lineWidth=1.8;
+    PAIRS.forEach(([a,b])=>{
+      const A=p[a],B=p[b],d=Math.hypot(B[0]-A[0],B[1]-A[1]); if(d<2*r+2) return;
+      const ux=(B[0]-A[0])/d,uy=(B[1]-A[1])/d,nx=-uy,ny=ux;
+      const gc=(base(a)==='G'||base(a)==='C'); const offs=gc?[-4.2,0,4.2]:[-2.6,2.6];
+      ctx.strokeStyle='rgba(70,76,98,'+(0.85*pa)+')';
+      offs.forEach(o=>{ctx.beginPath(); ctx.moveTo(A[0]+ux*(r+1)+nx*o,A[1]+uy*(r+1)+ny*o); ctx.lineTo(B[0]-ux*(r+1)+nx*o,B[1]-uy*(r+1)+ny*o); ctx.stroke();});
+    });
+  }
+  /* contactos terciarios D–T */
+  const ta=t>1?ss(0.55,1,t-1):0;
+  if(ta>0.02){
+    ctx.setLineDash([5,4]); ctx.lineWidth=2.4; ctx.strokeStyle='rgba(133,95,11,'+ta+')';
+    [[18,55],[19,56]].forEach(([a,b])=>{ctx.beginPath(); ctx.moveTo(p[a][0],p[a][1]); ctx.lineTo(p[b][0],p[b][1]); ctx.stroke();});
+    ctx.setLineDash([]);
+    ctx.fillStyle='rgba(133,95,11,'+ta+')'; ctx.font='700 14px Segoe UI,Arial'; ctx.textAlign='right'; ctx.textBaseline='middle';
+    ctx.fillText('Codo: los bucles D y T se unen',(p[18][0]+p[55][0])/2-60,(p[18][1]+p[55][1])/2-26);
+  }
+  /* aminoácido y ARNm */
+  const ea=t<=1?ss(0.85,1,t):1;
+  if(ea>0.02){
+    ctx.globalAlpha=ea;
+    const q=p[76]; ctx.fillStyle='#2E9E57'; ctx.beginPath(); ctx.arc(q[0]+34,q[1]-10,15,0,7); ctx.fill();
+    ctx.strokeStyle='#2E9E57'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(q[0]+r,q[1]-3); ctx.lineTo(q[0]+20,q[1]-8); ctx.stroke();
+    ctx.fillStyle='#fff'; ctx.font='700 12px Segoe UI,Arial'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('Phe',q[0]+34,q[1]-10);
+    ctx.fillStyle='#2E9E57'; ctx.textAlign='left'; ctx.font='700 14px Segoe UI,Arial'; ctx.fillText('aminoácido',q[0]+54,q[1]-10);
+    // codón
+    const cod=[['C',34],['U',35],['U',36]]; const cp=cod.map(([l,n])=>[p[n][0],p[n][1]+34]);
+    ctx.strokeStyle='#7B7F8E'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(cp[0][0]-46,cp[0][1]); ctx.lineTo(cp[0][0],cp[0][1]); ctx.lineTo(cp[1][0],cp[1][1]); ctx.lineTo(cp[2][0],cp[2][1]); ctx.lineTo(cp[2][0]+46,cp[2][1]); ctx.stroke();
+    ctx.strokeStyle='rgba(70,76,98,.8)'; ctx.lineWidth=1.8;
+    cod.forEach(([l,n],i)=>{ const offs=(l==='C')?[-4,0,4]:[-2.6,2.6]; offs.forEach(o=>{ ctx.beginPath(); ctx.moveTo(p[n][0]+o,p[n][1]+r+2); ctx.lineTo(cp[i][0]+o,cp[i][1]-r-2); ctx.stroke(); }); });
+    cod.forEach(([l,n],i)=>{ ctx.fillStyle='#EDEEF2'; ctx.strokeStyle='#7B7F8E'; ctx.lineWidth=2.4; ctx.beginPath(); ctx.arc(cp[i][0],cp[i][1],r,0,7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle='#4A4F5E'; ctx.font='700 '+Math.round(r*1.05)+'px Segoe UI,Arial'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(l,cp[i][0],cp[i][1]+1); });
+    ctx.fillStyle='#4A4F5E'; ctx.font='700 13px Segoe UI,Arial'; ctx.textAlign='right'; ctx.fillText("3'",cp[0][0]-52,cp[0][1]); ctx.textAlign='left'; ctx.fillText("5'",cp[2][0]+52,cp[2][1]);
+    ctx.textAlign='center'; ctx.fillText('ARNm · codón 5\'-UUC-3\' = fenilalanina',cp[1][0],cp[1][1]+32);
+    ctx.globalAlpha=1;
+  }
+  /* nucleótidos */
+  for(let n=1;n<=N;n++){
+    const a=arm(n),c=COL[a],stem=partner[n]!==undefined,anti=(n>=34&&n<=36);
+    ctx.beginPath(); ctx.arc(p[n][0],p[n][1],r,0,7);
+    if(n===hover||n===partner[hover]){ ctx.save(); ctx.shadowColor='#F5B400'; ctx.shadowBlur=14; ctx.fillStyle=stem?c:tint[a]; ctx.fill(); ctx.restore(); }
+    ctx.fillStyle=stem?c:tint[a]; ctx.fill();
+    ctx.lineWidth=(n===hover||n===partner[hover])?3.6:2.2; ctx.strokeStyle=(n===hover||n===partner[hover])?'#F5B400':c; ctx.stroke();
+    if(anti&&t>=0.6){ctx.beginPath(); ctx.arc(p[n][0],p[n][1],r+4,0,7); ctx.strokeStyle='rgba(192,57,43,'+ss(0.6,1,t)+')'; ctx.lineWidth=2; ctx.stroke();}
+    ctx.fillStyle=stem?'#fff':c; ctx.font='700 '+Math.round(r*1.05)+'px Segoe UI,Arial'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(letter(n),p[n][0],p[n][1]+1);
+  }
+  /* extremos 5' y 3' */
+  ctx.font='700 15px Segoe UI,Arial'; ctx.fillStyle='#3A3F4E'; ctx.textBaseline='middle';
+  const e5=p[1],e3=p[76];
+  const fL=1-ss(1,1.4,t),fB=ss(1.1,1.5,t);  // 5': a la izquierda (estados 0-1) o debajo (L)
+  ctx.fillStyle='rgba(58,63,78,'+fL+')'; ctx.textAlign='right'; ctx.fillText("5'",e5[0]-r-8,e5[1]);
+  ctx.fillStyle='rgba(58,63,78,'+fB+')'; ctx.textAlign='center'; ctx.fillText("5'",e5[0],e5[1]+r+14);
+  const gL=t<0.5?1:0; // 3': a la derecha en la cadena lineal, a la izquierda en trébol, debajo en L
+  const g0=1-ss(0.3,0.7,t),g1=ss(0.3,0.7,t)*(1-ss(1.1,1.5,t)),g2=ss(1.1,1.5,t);
+  ctx.fillStyle='rgba(58,63,78,'+g0+')'; ctx.textAlign='left'; ctx.fillText("3'",e3[0]+r+8,e3[1]);
+  ctx.fillStyle='rgba(58,63,78,'+g1+')'; ctx.textAlign='right'; ctx.fillText("3'",e3[0]-r-8,e3[1]);
+  ctx.fillStyle='rgba(58,63,78,'+g2+')'; ctx.textAlign='center'; ctx.fillText("3'",e3[0],e3[1]+r+14);
+  if(t<0.8){ctx.fillStyle='rgba(91,96,112,'+(1-ss(0,0.5,t))+')'; ctx.font='600 13px Segoe UI,Arial'; ctx.textAlign='center'; ctx.fillText('la cadena continúa en la fila siguiente',W/2,H-18);}
+  /* rótulos de brazos */
+  const la=t<=1?ss(0.7,1,t):Math.min(1,(1-ss(1,1.2,t))+ss(1.75,2,t));
+  if(la>0.02){
+    ctx.font='700 15px Segoe UI,Arial'; ctx.textBaseline='middle';
+    Object.keys(LAB).forEach(k=>{
+      const A=LAB[k][1],B=LAB[k][2]; const u=t<=1?0:ss(0,1,t-1); const x=A[0]+(B[0]-A[0])*u,y=A[1]+(B[1]-A[1])*u;
+      const al=u<0.5?A[2]:B[2]; ctx.textAlign=al==='l'?'left':al==='r'?'right':'center';
+      ctx.fillStyle=hexA(COL[k],la); ctx.fillText(LABTXT[k],x,y);
+    });
+    // anticodón
+    const q=p[38]; ctx.fillStyle=hexA('#C0392B',la); ctx.textAlign='left'; ctx.font='700 13px Segoe UI,Arial';
+    ctx.fillText("anticodón 5'-GAA-3'",q[0]+r+10,q[1]-4);
+  }
+}
+/* ---------- textos ---------- */
+const TXT=[
+ "<b>1 · Cadena lineal (estructura primaria).</b> Una sola cadena de 76 nucleótidos, copiada de un gen del ADN y escrita de 5' a 3' (aquí en cuatro filas para que quepa). Todavía no tiene forma: solo secuencia de bases. Fíjate en los colores: hay tramos de la cadena que son <b>complementarios</b> de otros tramos de la misma cadena.",
+ "<b>Los tramos complementarios se buscan.</b> La cadena se dobla sobre sí misma y los tramos del mismo color se enfrentan: A con U y G con C, unidos por puentes de hidrógeno (2 en A–U, 3 en G–C). Es el mismo apareamiento que en el ADN, pero entre tramos de <b>una sola cadena</b>.",
+ "<b>2 · Trébol: el mapa plano (estructura secundaria).</b> Es un dibujo en 2D que muestra <b>qué bases se aparean con cuáles</b>. Los tramos apareados forman 4 <b>tallos</b> de doble hélice (aceptor, D, anticodón y T) y las bases sin pareja forman <b>bucles</b> (D, anticodón y T). El anticodón (GAA) está en su bucle; el aminoácido se une al extremo 3' (CCA). <b>Ojo:</b> la molécula real no es plana; el trébol es un esquema para leer los apareamientos.",
+ "<b>De mapa plano a molécula real.</b> Los tallos se alinean: el aceptor con el T forman una hélice y el D con el del anticodón forman otra. Los bucles D y T se acercan y el conjunto se dobla en el espacio.",
+ "<b>3 · Forma de L: la forma real (estructura terciaria).</b> Dos hélices casi perpendiculares. Los bucles D y T se unen en el codo (líneas discontinuas: G18–Ψ55 y G19–C56) y el anticodón queda en un extremo y el aminoácido en el otro. Esta es la forma que tiene el ARNt en la célula y la que mantiene mientras trabaja: <b>no pasa de trébol a L</b>; el trébol es solo el esquema de la misma molécula. (La lectura del codón se estudia en el Bloque B.)"
+];
+const info=document.getElementById('info');
+function setText(t){
+  let i; if(t<0.08) i=0; else if(t<0.92) i=1; else if(t<1.08) i=2; else if(t<1.92) i=3; else i=4;
+  if(info.dataset.i!==String(i)){info.dataset.i=i; info.innerHTML=TXT[i];}
+}
+function render(){ draw(T); setText(T); document.getElementById('sl').value=Math.round(T*100);
+  document.getElementById('b0').classList.toggle('on',T<0.04); document.getElementById('b1').classList.toggle('on',Math.abs(T-1)<0.04); document.getElementById('b2').classList.toggle('on',T>1.96); }
+/* ---------- control ---------- */
+let timer=null;
+function stop(){ if(timer){clearInterval(timer);timer=null;} document.getElementById('bp').textContent='▶ Animar'; }
+function go(target,ms){
+  stop(); const from=T,t0=performance.now(),dur=ms||Math.max(700,Math.abs(target-from)*1600);
+  timer=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/dur),e=k<0.5?2*k*k:1-Math.pow(-2*k+2,2)/2; T=from+(target-from)*e; render(); if(k>=1){stop();}},16);
+}
+document.getElementById('b0').onclick=()=>go(0);
+document.getElementById('b1').onclick=()=>go(1);
+document.getElementById('b2').onclick=()=>go(2);
+document.getElementById('bp').onclick=()=>{ if(timer){stop();return;} T=0; render(); document.getElementById('bp').textContent='⏸ Pausa'; const t0=performance.now(),dur=11000;
+  timer=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/dur); T=2*k; render(); if(k>=1) stop();},30); };
+document.getElementById('sl').oninput=e=>{stop(); T=e.target.value/100; render();};
+cv.addEventListener('mousemove',e=>{
+  const b=cv.getBoundingClientRect(),x=(e.clientX-b.left)*W/b.width,y=(e.clientY-b.top)*H/b.height; let best=0,bd=1e9;
+  for(let n=1;n<=N;n++){const d=Math.hypot(cur[n][0]-x,cur[n][1]-y); if(d<bd){bd=d;best=n;}}
+  const nh=(bd<=R(T)+6)?best:0;
+  if(nh!==hover){hover=nh; draw(T);
+    const hv=document.getElementById('hv');
+    if(!hover){hv.textContent='Pasa el ratón por un nucleótido para ver su posición, su brazo y con quién se aparea.';}
+    else{ const n=hover,pa=partner[n]; let s='Nucleótido '+n+' · '+(MOD[n]?{D:'dihidrouridina (D)',T:'ribotimidina (T)','Ψ':'pseudouridina (Ψ)'}[MOD[n]]:base(n))+' · '+ARMNAME[arm(n)];
+      if(n>=34&&n<=36) s+=' · forma parte del anticodón (GAA)'; if(n>=74) s+=' · extremo CCA donde se une el aminoácido'; if(n===73) s+=' · base 73 (conecta con el CCA)';
+      s+= pa? ' · se aparea con el nucleótido '+pa+' ('+base(n)+'–'+base(pa)+(base(n)==='G'||base(pa)==='G'?', 3 puentes de H':', 2 puentes de H')+')' : ' · sin pareja: forma parte de un bucle o de una unión';
+      hv.textContent=s; }
+  }
+});
+cv.addEventListener('mouseleave',()=>{hover=0;draw(T);document.getElementById('hv').textContent='Pasa el ratón por un nucleótido para ver su posición, su brazo y con quién se aparea.';});
+const q=new URLSearchParams(location.search).get('t'); if(q!==null) T=parseFloat(q)||0;
+function fit(){ if(window.innerWidth<=860){cv.style.width='100%';cv.style.height='auto';return;} const st=document.getElementById('stage'); const w=st.clientWidth-8,h=st.clientHeight-8; const k=Math.min(w/W,h/H); cv.style.width=Math.floor(W*k)+'px'; cv.style.height=Math.floor(H*k)+'px'; }
+window.addEventListener('resize',fit); fit();
+render();
+window.__setT=v=>{T=v;render();};
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Simulador: hebras y surcos del ADN</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{font-family:Arial,Helvetica,sans-serif;margin:0;background:#fff;color:#222}
+.w{max-width:1100px;margin:0 auto;padding:18px 24px 30px}
+h1{font-size:28px;margin:0 0 6px;font-weight:700}
+p.l{font-size:17px;color:#444;margin:0 0 6px;line-height:1.5}
+ol{font-size:16px;color:#444;margin:6px 0 14px;padding-left:22px;line-height:1.6}
+.top{display:flex;gap:22px;flex-wrap:wrap;font-size:16px;align-items:center;margin:8px 0 4px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start;margin-top:8px}
+canvas{width:100%;max-width:480px;display:block}
+.cap{font-size:14px;color:#666;margin-bottom:4px}
+.c{display:flex;align-items:center;gap:14px;margin:12px 0;font-size:16px}
+.c label{min-width:250px;color:#444}
+.c input[type=range]{flex:1}
+.c b{min-width:56px;font-weight:700}
+button{font-size:15px;padding:8px 14px;border:1px solid #888;border-radius:8px;background:#f5f5f5;cursor:pointer;margin-right:8px}
+button:hover{background:#e6e6e6}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.bar{display:inline-block;width:28px;height:9px;border-radius:5px;vertical-align:1px;margin-right:6px}
+#lg{font-size:15px;color:#555;margin:6px 0 10px}
+#lg span{margin-right:18px}
+#r1{font-size:18px;line-height:1.5;margin-top:12px}
+#r2{font-size:16px;color:#555;margin-top:4px}
+</style></head><body><div class="w">
+<h1>Doble hélice de ADN: hebras y surcos</h1>
+<p class="l">Dos hebras iguales, enrolladas, que no están enfrentadas a 180°: entre ellas quedan dos huecos desiguales.</p>
+<ol>
+<li>Mira primero solo las hebras (roja y azul).</li>
+<li>Marca «Añadir los huecos» y observa el hueco ancho y el estrecho.</li>
+<li>Mueve el ángulo hasta 180°: los dos huecos se igualan.</li>
+<li>Pulsa «Subir por la hélice»: en 3,4 nm la hélice da una vuelta y el corte se repite.</li>
+</ol>
+<div class="top">
+<span><span class="bar" style="background:#D7263D"></span>Hebra 1 (ADN)</span>
+<span><span class="bar" style="background:#1D4ED8"></span>Hebra 2 (ADN)</span>
+<label style="margin-left:auto"><input type="checkbox" id="gr"> Añadir los huecos (surcos)</label>
+</div>
+<div id="lg" style="visibility:hidden">
+<span><span class="sw" style="background:#F2B26B"></span>Naranja: hueco ancho = surco mayor</span>
+<span><span class="sw" style="background:#7FD1B0"></span>Verde: hueco estrecho = surco menor</span>
+<span>(los colores del hueco no son ADN)</span>
+</div>
+<div class="g">
+<div><div class="cap">Vista lateral</div><canvas id="s"></canvas></div>
+<div><div class="cap">Corte a la altura marcada (vista desde arriba)</div><canvas id="t"></canvas>
+<div class="cap" style="text-align:center;margin-top:2px">la flecha indica desde dónde miras en la vista lateral</div>
+<div id="r1"></div><div id="r2"></div></div>
+</div>
+<div class="c"><label for="phi">Ángulo entre las dos hebras</label><input type="range" id="phi" min="80" max="180" step="5" value="120"><b id="phiv"></b></div>
+<div class="c"><label for="z">Altura recorrida (nm)</label><input type="range" id="z" min="0" max="3.4" step="0.02" value="0"><b id="zv"></b></div>
+<div><button id="play">Subir por la hélice</button><button id="p180">180° (huecos iguales)</button><button id="reset">Valores reales (120°)</button></div>
+</div>
+<script>
+var K=1.5;
+var S=document.getElementById('s'),T=document.getElementById('t');
+S.width=320*K;S.height=440*K;T.width=320*K;T.height=320*K;
+var sc=S.getContext('2d'),tc=T.getContext('2d');
+sc.setTransform(K,0,0,K,0,0);tc.setTransform(K,0,0,K,0,0);
+var C={h1:'#D7263D',h2:'#1D4ED8',maj:'#F2B26B',min:'#7FD1B0',rung:'#9A9A9A'};
+var P=200,k=2*Math.PI/P,y0=14,y1=426,R=62,cx=170;
+function mix(h,t){var n=parseInt(h.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255;var f=function(v){return Math.round(v+t*(255-v));};return 'rgb('+f(r)+','+f(g)+','+f(b)+')';}
+function curve(o){var p=[];for(var y=y0;y<=y1;y+=3){var a=-k*(y-y0)+o;p.push([cx+R*Math.sin(a),y,Math.cos(a)]);}return p;}
+function runs(p,front,col,w,al,flat){
+  if(!front){col=mix(col,.6);al*=.7;}
+  sc.strokeStyle=col;sc.globalAlpha=al;sc.lineWidth=w;sc.lineCap=flat?'butt':'round';sc.lineJoin='round';
+  var open=false;sc.beginPath();
+  for(var i=0;i<p.length;i++){var q=p[i];var ok=(q[2]>=0)===front;if(ok){if(!open){sc.moveTo(q[0],q[1]);open=true;}else sc.lineTo(q[0],q[1]);}else open=false;}
+  sc.stroke();sc.globalAlpha=1;
+}
+function beads(off,col,txt){
+  for(var y=y0+6;y<y1-6;y+=P/6){var a=-k*(y-y0)+off;if(Math.cos(a)>0.25){var x=cx+R*Math.sin(a);
+    sc.fillStyle=col;sc.beginPath();sc.arc(x,y,10,0,7);sc.fill();sc.fillStyle='#fff';sc.font='bold 13px sans-serif';sc.textAlign='center';sc.textBaseline='middle';sc.fillText(txt,x,y+1);}}
+}
+function draw(){
+  var phiD=+document.getElementById('phi').value,f=phiD*Math.PI/180,z=+document.getElementById('z').value,g=document.getElementById('gr').checked;
+  document.getElementById('lg').style.visibility=g?'visible':'hidden';
+  document.getElementById('phiv').textContent=phiD+'°';document.getElementById('zv').textContent=z.toFixed(2).replace('.',',');
+  var wMaj=0.17*(360-phiD),wMin=0.17*phiD;
+  var A=curve(0),B=curve(f),Mi=curve(f/2),Ma=curve(f+(2*Math.PI-f)/2);
+  sc.clearRect(0,0,320,440);
+  if(g){runs(Ma,false,C.maj,wMaj,.55,true);runs(Mi,false,C.min,wMin,.7,true);}
+  runs(A,false,C.h1,10,1,false);runs(B,false,C.h2,10,1,false);
+  for(var y=y0+8;y<y1-6;y+=P/10){var a=-k*(y-y0),d=Math.cos(a+f/2);sc.strokeStyle=d<0?mix(C.rung,.5):C.rung;sc.lineWidth=3;sc.lineCap='round';sc.beginPath();sc.moveTo(cx+R*Math.sin(a),y);sc.lineTo(cx+R*Math.sin(a+f),y);sc.stroke();}
+  if(g){runs(Ma,true,C.maj,wMaj,.55,true);runs(Mi,true,C.min,wMin,.7,true);}
+  runs(A,true,C.h1,10,1,false);runs(B,true,C.h2,10,1,false);
+  beads(0,C.h1,'1');beads(f,C.h2,'2');
+  var yz=80+z/3.4*P;
+  sc.strokeStyle='#888';sc.lineWidth=1.5;sc.setLineDash([5,4]);sc.beginPath();sc.moveTo(cx-R-22,yz);sc.lineTo(cx+R+22,yz);sc.stroke();sc.setLineDash([]);
+  sc.beginPath();sc.moveTo(26,80);sc.lineTo(26,80+P);sc.moveTo(20,80);sc.lineTo(32,80);sc.moveTo(20,80+P);sc.lineTo(32,80+P);sc.stroke();
+  sc.fillStyle='#666';sc.font='12px sans-serif';sc.textAlign='left';sc.textBaseline='alphabetic';sc.fillText('3,4 nm',34,80+P/2+4);sc.fillText('1 vuelta',34,80+P/2+20);
+  var a2=-k*(yz-y0),tx=160,ty=140,RT=108;
+  var pos=function(th,r){return [tx+r*Math.sin(th),ty+r*Math.cos(th)];};
+  tc.clearRect(0,0,320,320);
+  tc.strokeStyle='#999';tc.lineWidth=1.5;tc.setLineDash([5,4]);tc.beginPath();tc.arc(tx,ty,RT,0,2*Math.PI);tc.stroke();tc.setLineDash([]);
+  function arc(t0,t1,col,w){tc.strokeStyle=col;tc.lineWidth=w;tc.lineCap='butt';tc.beginPath();for(var i=0;i<=60;i++){var th=t0+(t1-t0)*i/60,p=pos(th,RT);if(i)tc.lineTo(p[0],p[1]);else tc.moveTo(p[0],p[1]);}tc.stroke();}
+  if(g){arc(a2,a2+f,C.min,12);arc(a2+f,a2+2*Math.PI,C.maj,12);}
+  var pA=pos(a2,RT),pB=pos(a2+f,RT),qA=pos(a2,.55*RT),qB=pos(a2+f,.55*RT);
+  tc.lineCap='round';tc.lineWidth=5;tc.strokeStyle=C.h1;tc.beginPath();tc.moveTo(pA[0],pA[1]);tc.lineTo(qA[0],qA[1]);tc.stroke();
+  tc.strokeStyle=C.h2;tc.beginPath();tc.moveTo(pB[0],pB[1]);tc.lineTo(qB[0],qB[1]);tc.stroke();
+  tc.strokeStyle=C.rung;tc.lineWidth=8;tc.beginPath();tc.moveTo(qA[0],qA[1]);tc.lineTo(qB[0],qB[1]);tc.stroke();
+  tc.fillStyle=C.h1;tc.beginPath();tc.arc(pA[0],pA[1],15,0,7);tc.fill();tc.fillStyle=C.h2;tc.beginPath();tc.arc(pB[0],pB[1],15,0,7);tc.fill();
+  tc.fillStyle='#fff';tc.font='bold 16px sans-serif';tc.textAlign='center';tc.textBaseline='middle';tc.fillText('1',pA[0],pA[1]+1);tc.fillText('2',pB[0],pB[1]+1);
+  tc.fillStyle='#555';tc.beginPath();tc.arc(tx,ty,3.5,0,7);tc.fill();
+  tc.fillStyle='#888';tc.beginPath();tc.moveTo(tx,ty+RT+34);tc.lineTo(tx-9,ty+RT+52);tc.lineTo(tx+9,ty+RT+52);tc.closePath();tc.fill();
+  document.getElementById('r1').innerHTML=g?'Hueco estrecho (surco menor): arco de <b>'+phiD+'°</b><br>Hueco ancho (surco mayor): arco de <b>'+(360-phiD)+'°</b>':'Entre la hebra 1 y la 2 hay <b>'+phiD+'°</b> por un lado y <b>'+(360-phiD)+'°</b> por el otro';
+  var turn=Math.round(z/3.4*360);
+  document.getElementById('r2').textContent=phiD===180?'A 180° los dos huecos son iguales.':(z>=3.39?'Vuelta completa (360°): el corte vuelve a ser idéntico al inicial.':'La hélice ha girado '+turn+'° desde la altura inicial.');
+}
+document.getElementById('phi').oninput=draw;document.getElementById('z').oninput=draw;document.getElementById('gr').onchange=draw;
+var tm=null,pb=document.getElementById('play');
+pb.onclick=function(){if(tm){clearInterval(tm);tm=null;pb.textContent='Subir por la hélice';return;}
+  var zs=document.getElementById('z');if(+zs.value>=3.39)zs.value=0;pb.textContent='Parar';
+  tm=setInterval(function(){var v=+zs.value+0.03;if(v>=3.4){v=3.4;clearInterval(tm);tm=null;pb.textContent='Subir por la hélice';}zs.value=v;draw();},40);};
+document.getElementById('reset').onclick=function(){document.getElementById('phi').value=120;draw();};
+document.getElementById('p180').onclick=function(){document.getElementById('phi').value=180;draw();};
+draw();
+</script></body></html>
