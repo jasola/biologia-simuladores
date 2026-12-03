@@ -404,7 +404,7 @@ function circ(x,y,r,col,al){ctx.save();if(al!==undefined)ctx.globalAlpha=al;ctx.
 function fatIcon(x,y){ctx.strokeStyle='#C99A00';ctx.lineWidth=2.5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x-5,y-6);ctx.lineTo(x-5,y+6);ctx.stroke();ctx.strokeStyle=NUT.f;for(var i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(x-5,y+i*5);ctx.lineTo(x+6,y+i*5);ctx.stroke()}}
 
 function drawSandwich(pp){
-  var a=1-clamp(pp/0.05);if(a<=0)return;
+  var a=1-clamp(pp/0.008);if(dragging&&!sandDrag)a=0;if(a<=0)return;
   if(sandDrag){ctx.save();ctx.strokeStyle=AZUL;ctx.lineWidth=3;ctx.setLineDash([7,5]);ctx.globalAlpha=0.55+0.45*Math.sin(tmG*0.008);ctx.beginPath();ctx.ellipse(385,67,76,46,0,0,6.3);ctx.stroke();ctx.restore();pill('Suéltalo en la boca',385,158,13,'#fff','center',AZUL)}
   ctx.save();ctx.globalAlpha=a;
   var x=70,y=48;if(sandPos){x=sandPos.x-65;y=sandPos.y-33}
@@ -488,7 +488,7 @@ function drawSecretions(pp){
 function drawMol(m,pp){
   if(m.t==='b'||m.t==='w'){drawSimple(m,pp);return}
   var ps=mpos(m,pp);if(!ps)return;
-  var al=clamp((pp-0.012)/0.03);if(al<=0)return;
+  var al=clamp((pp-0.002)/0.02);if(al<=0)return;
   var D=Dof(m.t,pp),ang=Math.atan2(ps.ty,ps.tx)+(ps.stom?m.rot*4+Math.sin(tmG*0.0007+m.ph)*0.6:m.rot*0.5);
   var ca=Math.cos(ang),sa=Math.sin(ang),SP=9,GAP=3.6,nx=-ps.ty,ny=ps.tx;
   var cuts=0,cb=[0,0,0,0],j;
@@ -531,7 +531,7 @@ function drawMol(m,pp){
   }
 }
 function drawSimple(m,pp){
-  var ps=mpos(m,pp),al=clamp((pp-0.012)/0.03);if(al<=0)return;
+  var ps=mpos(m,pp),al=clamp((pp-0.002)/0.02);if(al<=0)return;
   var nx=-ps.ty,ny=ps.tx;
   if(m.t==='b'){
     var ang=Math.atan2(ps.ty,ps.tx)+m.rot*(ps.stom?4:0.7);
@@ -770,7 +770,7 @@ function frame(){
   pill('☝ Pulsa un órgano, una glándula,',16,590,12,AZUL,'left');
   pill('una masa o las bacterias: ficha',16,610,12,AZUL,'left');
   drawBoard(p,st);drawZoom(p,st);
-  if(hoverZ&&FICHAS[hoverZ]&&!curF)pill('Ficha: '+FICHAS[hoverZ].t+(hoverZ==='alimento'&&p<0.05?' · arrástralo a la boca':''),Math.min(mouse[0]+16,W-330),mouse[1]-12,13,'#fff','left',AZUL);
+  if(hoverZ&&FICHAS[hoverZ]&&!curF)pill('Ficha: '+FICHAS[hoverZ].t+(hoverZ==='alimento'&&p<0.008?' · arrástralo a la boca':''),Math.min(mouse[0]+16,W-330),mouse[1]-12,13,'#fff','left',AZUL);
 }
 
 /* ---------- panel ---------- */
@@ -1041,7 +1041,7 @@ function zoomHit(x,y){
 }
 function hitZone(x,y){
   if(massTag&&x>=massTag.x&&x<=massTag.x+massTag.w&&y>=massTag.y&&y<=massTag.y+massTag.h)return massTag.key;
-  if(p<0.05&&x>66&&x<206&&y>44&&y<126)return 'alimento';
+  if(p<0.008&&!dragging&&x>66&&x<206&&y>44&&y<126)return 'alimento';
   if(p>0.83){for(var bb=0;bb<7;bb++){var rr2=gAt(GB.gru,0.12+bb*0.115),sd=bb%2?1:-1,hw2=GB.gru.w/2-4,bx2=rr2.x-rr2.ty*sd*hw2,by2=rr2.y+rr2.tx*sd*hw2;if(Math.hypot(x-bx2,y-by2)<10)return 'bacterias'}}
   if(inEll(x,y,373,356,12,18))return 'vesicula';
   var gl=[[452,36,18,13],[350,112,16,11],[422,112,16,11]];
@@ -1088,7 +1088,7 @@ function init(){
   cv.addEventListener('pointerdown',function(e){
     var s=toScene(e),inZ=s[0]>785,zn=inZ?zoomHit(s[0],s[1]):hitZone(s[0],s[1]);
     if(inZ&&!zn)return;
-    down={cx:e.clientX,cy:e.clientY,zone:zn,n:inZ?{d:1e9,p:0}:nearest(s[0],s[1]),moved:false,id:e.pointerId,sand:(!inZ&&p<0.05&&zn==='alimento')};
+    down={cx:e.clientX,cy:e.clientY,zone:zn,n:inZ?{d:1e9,p:0}:nearest(s[0],s[1]),moved:false,id:e.pointerId,sand:(!inZ&&p<0.008&&zn==='alimento')};
   });
   cv.addEventListener('pointermove',function(e){
     var s=toScene(e);mouse=s;
@@ -1100,13 +1100,13 @@ function init(){
     if(dragging){
       if(sandDrag){
         sandPos={x:s[0],y:s[1]};
-        if(Math.hypot((s[0]-385)/76,(s[1]-67)/46)<1){sandDrag=false;sandPos=null;p=Math.max(0.012,nearest(s[0],s[1]).p)}else p=0;
+        if(Math.hypot((s[0]-385)/76,(s[1]-67)/46)<1){sandDrag=false;sandPos=null;p=Math.max(0.02,nearest(s[0],s[1]).p)}else p=0;
         return;
       }
       p=nearest(s[0],s[1]).p;return;
     }
     hoverZ=s[0]>785?zoomHit(s[0],s[1]):hitZone(s[0],s[1]);
-    cv.style.cursor=hoverZ==='alimento'&&p<0.05?'grab':hoverZ?'pointer':(s[0]<785&&nearest(s[0],s[1]).d<42?'grab':'default');
+    cv.style.cursor=hoverZ==='alimento'&&p<0.008?'grab':hoverZ?'pointer':(s[0]<785&&nearest(s[0],s[1]).d<42?'grab':'default');
   });
   cv.addEventListener('pointerleave',function(){hoverZ=null});
   function up(){
