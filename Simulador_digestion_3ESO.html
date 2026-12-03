@@ -405,8 +405,9 @@ function fatIcon(x,y){ctx.strokeStyle='#C99A00';ctx.lineWidth=2.5;ctx.lineCap='r
 
 function drawSandwich(pp){
   var a=1-clamp(pp/0.05);if(a<=0)return;
+  if(sandDrag){ctx.save();ctx.strokeStyle=AZUL;ctx.lineWidth=3;ctx.setLineDash([7,5]);ctx.globalAlpha=0.55+0.45*Math.sin(tmG*0.008);ctx.beginPath();ctx.ellipse(385,67,76,46,0,0,6.3);ctx.stroke();ctx.restore();pill('Suéltalo en la boca',385,158,13,'#fff','center',AZUL)}
   ctx.save();ctx.globalAlpha=a;
-  var x=70,y=48;
+  var x=70,y=48;if(sandPos){x=sandPos.x-65;y=sandPos.y-33}
   ctx.fillStyle='#E8B96A';ctx.strokeStyle='#A8762F';ctx.lineWidth=2;
   rr(x,y,130,22,10);ctx.fill();ctx.stroke();
   ctx.fillStyle='#7DBB4B';ctx.beginPath();ctx.moveTo(x+4,y+26);for(var i=0;i<8;i++){ctx.quadraticCurveTo(x+4+i*16+8,y+18,x+4+(i+1)*16,y+26)}ctx.lineTo(x+132,y+30);ctx.lineTo(x+2,y+30);ctx.fill();
@@ -414,7 +415,9 @@ function drawSandwich(pp){
   ctx.fillStyle='#F5D547';rr(x+4,y+40,122,6,3);ctx.fill();
   ctx.fillStyle='#E8B96A';ctx.strokeStyle='#A8762F';ctx.lineWidth=2;rr(x,y+46,130,20,10);ctx.fill();ctx.stroke();
   ctx.restore();
+  if(sandPos)return;
   ctx.save();ctx.globalAlpha=a;txt('Bocadillo de jamón con',x+65,y+84,12.5,TINTA,'center');txt('mantequilla y lechuga',x+65,y+99,12.5,TINTA,'center');
+  txt('Arrástralo a la boca',x+65,y+118,12.5,AZUL,'center',true);
   ctx.strokeStyle=AZUL;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(214,76);ctx.lineTo(326,66);ctx.stroke();ctx.fillStyle=AZUL;ctx.beginPath();ctx.moveTo(336,65);ctx.lineTo(322,58);ctx.lineTo(322,73);ctx.fill();ctx.restore();
 }
 
@@ -767,7 +770,7 @@ function frame(){
   pill('☝ Pulsa un órgano, una glándula,',16,590,12,AZUL,'left');
   pill('una masa o las bacterias: ficha',16,610,12,AZUL,'left');
   drawBoard(p,st);drawZoom(p,st);
-  if(hoverZ&&FICHAS[hoverZ]&&!curF)pill('Ficha: '+FICHAS[hoverZ].t,Math.min(mouse[0]+16,W-220),mouse[1]-12,13,'#fff','left',AZUL);
+  if(hoverZ&&FICHAS[hoverZ]&&!curF)pill('Ficha: '+FICHAS[hoverZ].t+(hoverZ==='alimento'&&p<0.05?' · arrástralo a la boca':''),Math.min(mouse[0]+16,W-330),mouse[1]-12,13,'#fff','left',AZUL);
 }
 
 /* ---------- panel ---------- */
@@ -1038,7 +1041,7 @@ function zoomHit(x,y){
 }
 function hitZone(x,y){
   if(massTag&&x>=massTag.x&&x<=massTag.x+massTag.w&&y>=massTag.y&&y<=massTag.y+massTag.h)return massTag.key;
-  if(p<0.05&&x>66&&x<206&&y>44&&y<116)return 'alimento';
+  if(p<0.05&&x>66&&x<206&&y>44&&y<126)return 'alimento';
   if(p>0.83){for(var bb=0;bb<7;bb++){var rr2=gAt(GB.gru,0.12+bb*0.115),sd=bb%2?1:-1,hw2=GB.gru.w/2-4,bx2=rr2.x-rr2.ty*sd*hw2,by2=rr2.y+rr2.tx*sd*hw2;if(Math.hypot(x-bx2,y-by2)<10)return 'bacterias'}}
   if(inEll(x,y,373,356,12,18))return 'vesicula';
   var gl=[[452,36,18,13],[350,112,16,11],[422,112,16,11]];
@@ -1058,7 +1061,7 @@ function hitZone(x,y){
   if(dgrp(GB.gru,x,y)<18)return 'grueso';
   return null;
 }
-var hoverZ=null,mouse=[0,0];
+var hoverZ=null,mouse=[0,0],sandPos=null,sandDrag=false;
 
 /* ---------- eventos ---------- */
 function init(){
@@ -1085,24 +1088,33 @@ function init(){
   cv.addEventListener('pointerdown',function(e){
     var s=toScene(e),inZ=s[0]>785,zn=inZ?zoomHit(s[0],s[1]):hitZone(s[0],s[1]);
     if(inZ&&!zn)return;
-    down={cx:e.clientX,cy:e.clientY,zone:zn,n:inZ?{d:1e9,p:0}:nearest(s[0],s[1]),moved:false,id:e.pointerId};
+    down={cx:e.clientX,cy:e.clientY,zone:zn,n:inZ?{d:1e9,p:0}:nearest(s[0],s[1]),moved:false,id:e.pointerId,sand:(!inZ&&p<0.05&&zn==='alimento')};
   });
   cv.addEventListener('pointermove',function(e){
     var s=toScene(e);mouse=s;
     if(down&&!down.moved&&Math.hypot(e.clientX-down.cx,e.clientY-down.cy)>6){
       down.moved=true;
-      if(down.n.d<42){dragging=true;cv.classList.add('arrastrando');try{cv.setPointerCapture(down.id)}catch(err){}pTarget=null;playing=false;$('bPlay').textContent='▶ Reproducir'}
+      if(down.sand){dragging=true;sandDrag=true;sandPos={x:s[0],y:s[1]};cv.classList.add('arrastrando');try{cv.setPointerCapture(down.id)}catch(err){}pTarget=null;playing=false;$('bPlay').textContent='▶ Reproducir'}
+      else if(down.n.d<42){dragging=true;cv.classList.add('arrastrando');try{cv.setPointerCapture(down.id)}catch(err){}pTarget=null;playing=false;$('bPlay').textContent='▶ Reproducir'}
     }
-    if(dragging){p=nearest(s[0],s[1]).p;return}
+    if(dragging){
+      if(sandDrag){
+        sandPos={x:s[0],y:s[1]};
+        if(Math.hypot((s[0]-385)/76,(s[1]-67)/46)<1){sandDrag=false;sandPos=null;p=Math.max(0.012,nearest(s[0],s[1]).p)}else p=0;
+        return;
+      }
+      p=nearest(s[0],s[1]).p;return;
+    }
     hoverZ=s[0]>785?zoomHit(s[0],s[1]):hitZone(s[0],s[1]);
-    cv.style.cursor=hoverZ?'pointer':(s[0]<785&&nearest(s[0],s[1]).d<42?'grab':'default');
+    cv.style.cursor=hoverZ==='alimento'&&p<0.05?'grab':hoverZ?'pointer':(s[0]<785&&nearest(s[0],s[1]).d<42?'grab':'default');
   });
   cv.addEventListener('pointerleave',function(){hoverZ=null});
   function up(){
     if(down&&!down.moved&&down.zone)openFicha(down.zone);
+    if(sandDrag){sandDrag=false;sandPos=null;p=0}
     down=null;dragging=false;cv.classList.remove('arrastrando');
   }
-  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',function(){down=null;dragging=false;cv.classList.remove('arrastrando')});
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',function(){if(sandDrag){sandDrag=false;sandPos=null;p=0}down=null;dragging=false;cv.classList.remove('arrastrando')});
   window.addEventListener('keydown',function(e){
     if(e.key==='Escape'&&curF){closeFicha();return}
     if(curF)return;
