@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de genética molecular</title>
+<style>
+  :root{--bg:#F5F7FA;--ink:#1F2937;--mut:#5B6472;--acc:#035A96;--acc2:#E8F1F8;--grn:#15803D;--amb:#B45309;--red:#B91C1C}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--ink);font-family:"Segoe UI",Calibri,Arial,sans-serif;overflow:hidden}
+  .app{height:100vh;display:flex;gap:12px;padding:10px 12px}
+  .stage{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;background:#fff;border:2px solid var(--acc);border-radius:16px;padding:4px;overflow:hidden}
+  canvas{display:block;background:#fff;touch-action:none}
+  .side{width:390px;flex:none;display:flex;flex-direction:column;gap:6px;overflow-y:auto;padding:0 2px 4px 0}
+  h1{font-size:20px;margin:0;line-height:1.15;color:var(--acc)}
+  .sub{color:var(--mut);font-size:12px;line-height:1.25}
+  .tabs{display:flex;flex-direction:column;gap:4px}
+  .grp{display:flex;align-items:flex-start;gap:6px}
+  .gl{font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;width:84px;flex:none;padding-top:5px;color:var(--gc)}
+  .gb{display:flex;flex-wrap:wrap;gap:4px;flex:1}
+  .gb button{--c:var(--gc);font-size:11.5px;padding:3px 7px;line-height:1.15;border-radius:8px;border-color:var(--c);color:var(--c)}
+  .gb button.on{background:var(--c);color:#fff}
+  .gb button:hover:not(:disabled):not(.on){background:#EEF3F8}
+  button{font:600 13px "Segoe UI",Arial;border:2px solid var(--acc);background:#fff;color:var(--acc);border-radius:10px;padding:5px 9px;cursor:pointer}
+  button.on{background:var(--acc);color:#fff}
+  button:hover:not(:disabled):not(.on){background:var(--acc2)}
+  button:disabled{opacity:.38;cursor:default}
+  .ctl{display:none;flex-direction:column;gap:6px}
+  .ctl.show{display:flex}
+  .lab{font-size:11.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin-bottom:-3px}
+  .grid{display:grid;gap:4px}
+  .g2{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:repeat(3,1fr)} .g4{grid-template-columns:repeat(4,1fr)}
+  .grid button{text-align:center;padding:4px 3px;font-size:12px}
+  .row{display:flex;gap:8px;align-items:center}
+  input[type=range]{flex:1;min-width:0;accent-color:var(--acc);height:22px;margin:0}
+  input[type=text]{flex:1;min-width:0;font:600 15px Consolas,monospace;border:2px solid var(--acc);border-radius:8px;padding:5px 8px;letter-spacing:.05em;text-transform:uppercase}
+  .chips{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+  .chip{font-size:10.5px;line-height:1.15;text-align:center;padding:4px 2px;border-radius:8px;background:#E5E9EF;color:#6B7280;font-weight:700;border:2px solid transparent;cursor:pointer}
+  .chip.act{background:var(--cc);color:#fff}
+  .info{background:var(--acc2);border-radius:12px;padding:8px 11px;font-size:13.5px;line-height:1.35;min-height:70px}
+  .info b{color:var(--acc)}
+  details.case{background:#FFF4DC;border:1.5px solid #E0B24A;border-radius:10px;padding:5px 10px;font-size:13px;line-height:1.35}
+  details.case summary{cursor:pointer;font-weight:700;color:var(--amb)}
+  .leg{display:flex;flex-wrap:wrap;gap:3px 11px;font-size:11.5px;font-weight:600}
+  .leg span{display:flex;align-items:center;gap:4px}
+  .leg i{width:12px;height:12px;border-radius:4px;display:inline-block}
+  .note{font-size:11.5px;color:var(--mut);line-height:1.35}
+  .ok{color:var(--grn);font-weight:700} .bad{color:var(--red);font-weight:700}
+  @media (max-width:1150px){.side{width:350px}}
+  @media (max-width:860px){
+    body{overflow:auto} .app{height:auto;flex-direction:column}
+    .stage{aspect-ratio:1000/640;flex:none} .side{width:100%;overflow:visible}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage" id="stage"><canvas id="cv"></canvas></div>
+  <div class="side">
+    <div>
+      <h1>Simulador de genética molecular</h1>
+      <div class="sub" id="sub">Cada estación parte de una pregunta y se maneja con los controles.</div>
+    </div>
+    <div class="tabs" id="tabs"></div>
+
+    <!-- R1 -->
+    <div class="ctl" id="c1">
+      <div class="lab">Modelo que quieres poner a prueba</div>
+      <div class="grid g3"><button id="r1m0">Conservativo</button><button id="r1m1">Dispersivo</button><button id="r1m2">Semiconservativo</button></div>
+      <div class="lab">Generación (cultivo en ¹⁴N)</div>
+      <div class="grid g4"><button id="r1g0">0</button><button id="r1g1">1</button><button id="r1g2">2</button><button id="r1g3">3</button></div>
+    </div>
+    <!-- R2 -->
+    <div class="ctl" id="c2">
+      <div class="lab">Orígenes de replicación del cromosoma eucariota</div>
+      <div class="grid g4"><button id="r2n1">1</button><button id="r2n2">2</button><button id="r2n5">5</button><button id="r2n10">10</button></div>
+      <div class="row"><input type="range" id="r2sl" min="0" max="1000" value="0"><button id="r2pl">▶</button></div>
+    </div>
+    <!-- R3 -->
+    <div class="ctl" id="c3">
+      <div class="chips" id="r3ch"></div>
+      <div class="row"><input type="range" id="r3sl" min="0" max="1000" value="0"><button id="r3pl">▶</button></div>
+      <div class="grid g3"><button id="r3sp">Lento</button><button id="r3en" class="on">Extremos 5′/3′</button><button id="r3nm" class="on">Nombres</button></div>
+      <div class="lab">¿Y si falta una enzima?</div>
+      <div class="grid g4" id="r3wo"></div>
+    </div>
+    <!-- R4 -->
+    <div class="ctl" id="c4">
+      <div class="grid g2"><button id="r4mb" class="on">Construir la cadena</button><button id="r4mp">Resolver un problema</button></div>
+      <div id="r4build" class="ctl show" style="display:flex">
+        <div class="lab">Nucleótido que añade la polimerasa (dNTP)</div>
+        <div class="grid g4" id="r4nt"></div>
+        <div class="grid g2"><button id="r4in">Probar en el extremo 5′</button><button id="r4fl">Girar la molécula</button></div>
+        <div class="grid g2"><button id="r4pr">Quitar el cebador</button><button id="r4nw">Nueva secuencia</button></div>
+        <div class="lab">Si te equivocas de nucleótido…</div>
+        <div class="grid g3"><button id="r4e0" class="on">Se rechaza</button><button id="r4e1">Se corrige</button><button id="r4e2">Queda error</button></div>
+      </div>
+      <div id="r4prob" class="ctl" style="display:none">
+        <div class="lab">Escribe la cadena nueva de 5′ a 3′</div>
+        <div class="row"><input type="text" id="r4in2" placeholder="p. ej. ATGC…" autocomplete="off" spellcheck="false"></div>
+        <div class="grid g3"><button id="r4ck">Comprobar</button><button id="r4sol">Ver solución</button><button id="r4np">Otro</button></div>
+      </div>
+    </div>
+
+    <!-- R5 -->
+    <div class="ctl" id="c5">
+      <div class="lab">1 · Molde de la hebra adelantada</div>
+      <div class="grid g2"><button id="r5a">Hebra A (arriba)</button><button id="r5b">Hebra B (abajo)</button></div>
+      <div class="lab">2 · La hebra retrasada se sintetiza…</div>
+      <div class="grid g2"><button id="r5s0">como avanza la horquilla</button><button id="r5s1">en sentido contrario, a trozos</button></div>
+      <div class="lab">3 · Fragmentos de Okazaki y cebadores (total)</div>
+      <div class="row"><input type="text" id="r5nf" inputmode="numeric" placeholder="fragmentos" autocomplete="off" style="text-transform:none;letter-spacing:0"><input type="text" id="r5np" inputmode="numeric" placeholder="cebadores" autocomplete="off" style="text-transform:none;letter-spacing:0"></div>
+      <div class="grid g3"><button id="r5ck">Comprobar</button><button id="r5sol">Ver solución</button><button id="r5nw">Otro</button></div>
+    </div>
+    <details class="case" id="case" open><summary id="caseT">Pregunta</summary><div id="caseB"></div></details>
+    <div class="info" id="info"></div>
+    <div class="leg" id="leg"></div>
+    <div class="note" id="note"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+var W=1000,H=640;
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),stage=document.getElementById('stage');
+var scale=1;
+function resize(){
+  var aw=stage.clientWidth-8,ah=stage.clientHeight-8; if(aw<50||ah<50)return;
+  scale=Math.min(aw/W,ah/H); var d=window.devicePixelRatio||1;
+  cv.style.width=Math.round(W*scale)+'px'; cv.style.height=Math.round(H*scale)+'px';
+  cv.width=Math.round(W*scale*d); cv.height=Math.round(H*scale*d);
+}
+window.addEventListener('resize',resize);
+
+/* ---------- utilidades ---------- */
+function $(id){return document.getElementById(id)}
+function cl(t){return t<0?0:t>1?1:t}
+function sm(t){t=cl(t);return t*t*(3-2*t)}
+function lerp(a,b,t){return a+(b-a)*t}
+function seg(t,a,b){return cl((t-a)/(b-a))}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function txt(s,x,y,size,col,bold,al,rot){
+  ctx.save(); ctx.translate(x,y); if(rot)ctx.rotate(rot);
+  ctx.font=(bold?'700 ':'400 ')+size+'px "Segoe UI",Arial,sans-serif'; ctx.fillStyle=col; ctx.textAlign=al||'center'; ctx.textBaseline='middle';
+  ctx.fillText(s,0,0); ctx.restore();
+}
+function line(x1,y1,x2,y2,col,w,dash){
+  ctx.save(); ctx.strokeStyle=col; ctx.lineWidth=w||2; ctx.lineCap='round'; if(dash)ctx.setLineDash(dash);
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke(); ctx.restore();
+}
+function arrow(x1,y1,x2,y2,col,w){
+  ctx.save(); ctx.strokeStyle=col; ctx.fillStyle=col; ctx.lineWidth=w||2.5; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  var a=Math.atan2(y2-y1,x2-x1); ctx.beginPath(); ctx.moveTo(x2,y2); ctx.lineTo(x2-11*Math.cos(a-.4),y2-11*Math.sin(a-.4)); ctx.lineTo(x2-11*Math.cos(a+.4),y2-11*Math.sin(a+.4)); ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function circ(x,y,r,fill,stroke,lw){
+  ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); if(fill){ctx.fillStyle=fill;ctx.fill();} if(stroke){ctx.lineWidth=lw||2;ctx.strokeStyle=stroke;ctx.stroke();}
+}
+function blob(x,y,r,fill,label,size,ring){
+  circ(x,y,r,fill,'rgba(30,30,30,.45)',2);
+  if(ring){circ(x,y,r+5,null,'#FFB400',3.5);}
+  if(label)txt(label,x,y,size||11,'#fff',true);
+}
+function pill(s,x,y,fill,size,tc){
+  ctx.save(); ctx.font='700 '+size+'px "Segoe UI",Arial,sans-serif'; var w=ctx.measureText(s).width+16; ctx.restore();
+  rr(x-w/2,y-size*0.85,w,size*1.7,7); ctx.fillStyle=fill; ctx.fill(); txt(s,x,y,size,tc||'#fff',true);
+}
+function pol(s){return s} /* reservado */
+
+/* colores */
+var COL={old:'#0B3C6E',nw:'#56B4E9',nwD:'#1F78B4',pri:'#D6288C',lead:'#00ACD7',leadD:'#007CA5',lag:'#F08C14',lagD:'#B7640A',pol3:'#3CAA46',pol1:'#148787',pol2:'#6E788C',hel:'#8250BE',ssb:'#B973DC',
+  prim:'#D6288C',topo:'#465AC8',lig:'#8C5A32',red:'#C83228',A:'#E05A5A',T:'#F0AA28',G:'#46A05A',C:'#4678C8',U:'#F0AA28'};
+function baseCol(b){return COL[b]||'#888'}
+function comp(b){return b==='A'?'T':b==='T'?'A':b==='G'?'C':'G'}
+function rev(s){return s.split('').reverse().join('')}
+function compS(s){return s.split('').map(comp).join('')}
+function tile(x,y,b,w,h,alpha,rna,err){
+  ctx.save(); ctx.globalAlpha=alpha===undefined?1:alpha;
+  var lab=rna&&b==='T'?'U':b;
+  rr(x-w/2,y-h/2,w,h,8); ctx.fillStyle=err?'#D92D20':(rna?COL.pri:baseCol(b)); ctx.fill();
+  if(err){ctx.lineWidth=3;ctx.strokeStyle='#7A0F08';ctx.stroke();}
+  txt(lab,x,y+1,h*0.62,'#fff',true); ctx.restore();
+}
+function ghost(x,y,w,h){ctx.save();rr(x-w/2,y-h/2,w,h,8);ctx.setLineDash([5,4]);ctx.lineWidth=2;ctx.strokeStyle='#B6BFCB';ctx.stroke();ctx.restore();txt('?',x,y+1,h*0.55,'#B6BFCB',true)}
+
+/* ============================================================
+   REGISTRO DE ESTACIONES (para añadir transcripción, traducción…)
+   ============================================================ */
+var GROUPS=[
+  {id:'rep',name:'Replicación',color:'#035A96'},
+  {id:'tra',name:'Transcripción',color:'#0F766E'},
+  {id:'trd',name:'Traducción',color:'#6D28D9'}
+];
+var STATIONS=[];
+function addStation(o){STATIONS.push(o)}
+var cur=null,curIdx=-1;
+function setInfo(h){$('info').innerHTML=h}
+function setLegend(items){
+  $('leg').innerHTML=items.map(function(i){return '<span><i style="background:'+i[0]+'"></i>'+i[1]+'</span>'}).join('');
+}
+function build(){
+  var host=$('tabs'); host.innerHTML='';
+  GROUPS.forEach(function(g){
+    var d=document.createElement('div'); d.className='grp'; d.style.setProperty('--gc',g.color);
+    var l=document.createElement('div'); l.className='gl'; l.textContent=g.name; d.appendChild(l);
+    var b=document.createElement('div'); b.className='gb'; d.appendChild(b);
+    STATIONS.forEach(function(s,i){
+      if(s.group!==g.id)return;
+      var bt=document.createElement('button'); bt.textContent=s.tab; bt.id='tab'+i;
+      if(!s.ready){bt.disabled=true;bt.title='En preparación';}
+      bt.onclick=function(){go(i)}; b.appendChild(bt);
+    });
+    host.appendChild(d);
+  });
+}
+function go(i){
+  var s=STATIONS[i]; if(!s||!s.ready)return;
+  if(cur&&cur.leave)cur.leave();
+  STATIONS.forEach(function(x,k){var b=$('tab'+k); if(b)b.className=(k===i?'on':'')});
+  document.querySelectorAll('.ctl').forEach(function(e){ if(e.id&&/^c\d$/.test(e.id)) e.classList.remove('show') });
+  if(s.ctl)$(s.ctl).classList.add('show');
+  cur=s;curIdx=i;
+  $('caseT').textContent=s.caseT||'Pregunta'; $('caseB').innerHTML=s.caseB||'';
+  setLegend(s.legend||[]); $('note').innerHTML=s.note||''; $('sub').textContent=s.sub||'';
+  if(s.enter)s.enter();
+}
+
+/* puntero */
+function ptr(e){var r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)/scale,y:(e.clientY-r.top)/scale}}
+cv.addEventListener('pointerdown',function(e){if(cur&&cur.down){var p=ptr(e);cur.down(p.x,p.y)}});
+
+/* bucle */
+var last=null;
+function frame(ts){
+  if(last===null)last=ts; var dt=Math.min(0.1,(ts-last)/1000); last=ts;
+  var d=window.devicePixelRatio||1;
+  ctx.setTransform(scale*d,0,0,scale*d,0,0); ctx.clearRect(0,0,W,H);
+  if(cur){ if(cur.update)cur.update(dt); cur.draw(); }
+  requestAnimationFrame(frame);
+}
+
+/* ============================================================
+   R1 · Replicación semiconservativa (experimento de Meselson y Stahl)
+   ============================================================ */
+var R1={model:2,gen:1,anim:1};
+var R1N=['Conservativo','Dispersivo','Semiconservativo'];
+function r1Mol(model,g){
+  var m=[[1,1]];
+  for(var i=0;i<g;i++){
+    var n=[];
+    m.forEach(function(p){
+      if(model===2){n.push([p[0],0]);n.push([p[1],0]);}
+      else if(model===0){n.push([p[0],p[1]]);n.push([0,0]);}
+      else{n.push([p[0]/2,p[1]/2]);n.push([p[0]/2,p[1]/2]);}
+    });
+    m=n;
+  }
+  return m;
+}
+function r1Bands(mols){
+  var map={},k;
+  mols.forEach(function(p){var a=Math.round((p[0]+p[1])/2*1000)/1000; map[a]=(map[a]||0)+1;});
+  var out=[]; for(k in map)out.push({a:parseFloat(k),f:map[k]/mols.length});
+  return out.sort(function(x,y){return y.a-x.a});
+}
+function r1Same(b1,b2){
+  if(b1.length!==b2.length)return false;
+  for(var i=0;i<b1.length;i++){if(Math.abs(b1[i].a-b2[i].a)>0.001||Math.abs(b1[i].f-b2[i].f)>0.001)return false}
+  return true;
+}
+function r1Strand(x,y,f,wseg){
+  for(var i=0;i<8;i++){
+    var dark=Math.floor((i+1)*f+1e-9)>Math.floor(i*f+1e-9);
+    if(f>=0.999)dark=true; if(f<=0.001)dark=false;
+    ctx.fillStyle=dark?COL.old:COL.nw; ctx.fillRect(x+i*wseg,y-3.5,wseg+0.6,7);
+  }
+}
+function r1Mole(cx,cy,p,al){
+  ctx.save();ctx.globalAlpha=al;
+  var w=7,x=cx-28;
+  for(var i=0;i<8;i++){line(x+i*w+3,cy-6,x+i*w+3,cy+6,'#B9C6D4',1.5)}
+  r1Strand(x,cy-8,p[0],w); r1Strand(x,cy+8,p[1],w);
+  ctx.restore();
+}
+function r1Tube(x,label,bands,al,hl){
+  var top=140,bot=470,w=76;
+  rr(x-w/2,top,w,bot-top,22); ctx.fillStyle='#F2F7FC'; ctx.fill(); ctx.lineWidth=3; ctx.strokeStyle=hl||'#7FA6C8'; ctx.stroke();
+  ctx.save(); rr(x-w/2,top,w,bot-top,22); ctx.clip();
+  bands.forEach(function(b){
+    var y=165+b.a*280, th=8+36*b.f;
+    var r=Math.round(lerp(86,11,b.a)),g=Math.round(lerp(180,60,b.a)),bl=Math.round(lerp(233,110,b.a));
+    ctx.globalAlpha=al; ctx.fillStyle='rgb('+r+','+g+','+bl+')'; ctx.fillRect(x-w/2,y-th/2,w,th);
+  });
+  ctx.restore();
+  txt(label,x,106,15,'#1F2937',true);
+}
+function r1Update(dt){ if(R1.anim<1)R1.anim=Math.min(1,R1.anim+dt*1.4); }
+function r1Draw(){
+  var g=R1.gen,model=R1.model,cx=300,i,row;
+  txt('Moléculas de ADN en cada generación',300,34,16,'#1F2937',true);
+  txt('oscuro = cadena antigua (¹⁵N) · claro = cadena nueva (¹⁴N)',300,58,13,'#5B6472',false);
+  var rows=[];
+  for(row=0;row<=g;row++){rows.push(r1Mol(model,row))}
+  for(row=0;row<=g;row++){
+    var mols=rows[row],n=mols.length,wm=60,gap=8,total=n*wm+(n-1)*gap,x0=cx-total/2+wm/2,y=118+row*98;
+    var al=row<g?1:(row===g?R1.anim:1);
+    txt('Gen. '+row,10,y,13,'#5B6472',true,'left');
+    for(i=0;i<n;i++){
+      var mx=x0+i*(wm+gap);
+      if(row>0){
+        var pn=rows[row-1].length,ptot=pn*wm+(pn-1)*gap,px0=cx-ptot/2+wm/2,pi=Math.floor(i/2),pxx=px0+pi*(wm+gap);
+        line(pxx,y-98+22,mx,y-22,'#C4CCD6',1.5);
+      }
+      r1Mole(mx,y,mols[i],al);
+    }
+  }
+  /* tubos */
+  var bp=r1Bands(r1Mol(model,g)),be=r1Bands(r1Mol(2,g)),same=r1Same(bp,be);
+  txt('Ultracentrifugación (por densidad)',800,34,16,'#1F2937',true);
+  r1Tube(700,'Predicción',bp,R1.anim,'#7FA6C8');
+  r1Tube(900,'Experimento real',be,1,'#15803D');
+  txt('pesado (¹⁵N)',770,165+280*1,11.5,'#5B6472',false,'center');
+  txt('ligero (¹⁴N)',770,165,11.5,'#5B6472',false,'center');
+  txt('intermedio',770,165+140,11.5,'#5B6472',false,'center');
+  if(g===0){txt('Control',800,506,15,'#5B6472',true)}
+  else{
+    txt(same?'Coincide con el experimento':'No coincide con el experimento',800,506,16,same?'#15803D':'#B91C1C',true);
+  }
+  txt('Modelo probado: '+R1N[model],800,534,14,'#1F2937',false);
+  txt('Solo el modelo semiconservativo',800,566,12.5,'#5B6472',false);
+  txt('coincide en todas las generaciones',800,584,12.5,'#5B6472',false);
+}
+function r1Info(){
+  var g=R1.gen,m=R1.model,t='';
+  var bp=r1Bands(r1Mol(m,g)),be=r1Bands(r1Mol(2,g)),same=r1Same(bp,be);
+  if(g===0)t='<b>Generación 0:</b> las bacterias llevan todo su ADN con nitrógeno pesado (¹⁵N): una sola banda, abajo del tubo. Elige un modelo y avanza de generación para ver qué predice.';
+  else if(m===0&&g>=1)t='<b>Conservativo:</b> una molécula hija conserva las dos cadenas viejas y la otra es toda nueva. Predice <b>dos bandas</b> (pesada y ligera) ya en la 1.ª generación, pero el experimento dio <b>una sola banda intermedia</b>. <span class="bad">Descartado.</span>';
+  else if(m===1&&g===1)t='<b>Dispersivo:</b> cada cadena es mitad antigua y mitad nueva (todas las moléculas con un 50 % de ¹⁵N). En la 1.ª generación predice <b>una banda intermedia</b>, igual que el experimento. Todavía no se puede descartar: mira la 2.ª generación.';
+  else if(m===1&&g>=2)t='<b>Dispersivo:</b> sigue prediciendo <b>una sola banda</b>, cada vez más ligera (todas las moléculas tendrían un '+Math.round(100/Math.pow(2,g))+' % de ¹⁵N), pero el experimento mostró <b>dos bandas</b> (intermedia y ligera). <span class="bad">Descartado.</span>';
+  else if(m===2&&g===1)t='<b>Semiconservativo:</b> cada molécula hija tiene una cadena antigua y una nueva: <b>una banda intermedia</b>. Coincide con el experimento.';
+  else t='<b>Semiconservativo:</b> aparecen <b>dos bandas</b>: las moléculas híbridas (una cadena antigua) y las ligeras (solo cadenas nuevas). Coincide con el experimento. <span class="ok">Es el modelo correcto.</span>';
+  setInfo(t);
+}
+function r1Set(){
+  ['r1m0','r1m1','r1m2'].forEach(function(id,i){$(id).className=(R1.model===i?'on':'')});
+  ['r1g0','r1g1','r1g2','r1g3'].forEach(function(id,i){$(id).className=(R1.gen===i?'on':'')});
+  r1Info();
+}
+$('r1m0').onclick=function(){R1.model=0;R1.anim=0.2;r1Set()};
+$('r1m1').onclick=function(){R1.model=1;R1.anim=0.2;r1Set()};
+$('r1m2').onclick=function(){R1.model=2;R1.anim=0.2;r1Set()};
+[0,1,2,3].forEach(function(g){$('r1g'+g).onclick=function(){R1.gen=g;R1.anim=0;r1Set()}});
+addStation({group:'rep',tab:'1 · Semiconservativa',ready:true,ctl:'c1',draw:r1Draw,update:r1Update,
+  sub:'Ampliación: el experimento que demostró cómo se copia el ADN.',
+  caseT:'Pregunta',
+  caseB:'Una bacteria copia su ADN antes de dividirse. ¿Qué se conserva de la molécula original en las dos hijas? En 1957 Meselson y Stahl lo comprobaron cultivando bacterias en ¹⁵N (pesado) y pasándolas a ¹⁴N (ligero).',
+  legend:[[COL.old,'Cadena antigua (¹⁵N)'],[COL.nw,'Cadena nueva (¹⁴N)']],
+  note:'Los tubos son esquemas: la posición de cada banda depende de la densidad del ADN.',
+  enter:function(){R1.anim=1;r1Set()}});
+
+/* ============================================================
+   R2 · Orígenes y horquillas: procariotas y eucariotas
+   ============================================================ */
+var R2={n:10,t:0,playing:false};
+function r2Tmax(){return Math.max(1,10/R2.n)}
+function r2P(){return Math.min(1,R2.t*r2Tmax())}
+function r2E(){return Math.min(1,R2.t*r2Tmax()*R2.n/10)}
+function r2Update(dt){
+  if(R2.playing){R2.t+=dt/22; if(R2.t>=1){R2.t=1;R2.playing=false;$('r2pl').textContent='▶';}}
+  $('r2sl').value=Math.round(R2.t*1000);
+}
+function r2Ring(){
+  var cx=215,cy=300,r=112,P=r2P(),phi=P*Math.PI,th0=-Math.PI/2,i,N=140;
+  txt('Procariota',cx,70,18,'#035A96',true); txt('cromosoma circular · 1 origen',cx,94,13,'#5B6472',false);
+  // zona no replicada
+  var a0=th0+phi,a1=th0+2*Math.PI-phi;
+  if(phi<Math.PI-0.02){
+    [-4,4].forEach(function(o){ctx.beginPath();ctx.arc(cx,cy,r+o,a0,a1);ctx.lineWidth=4;ctx.strokeStyle=COL.old;ctx.lineCap='butt';ctx.stroke()});
+    for(i=0;i<=40;i++){var aa=lerp(a0,a1,i/40);line(cx+(r-4)*Math.cos(aa),cy+(r-4)*Math.sin(aa),cx+(r+4)*Math.cos(aa),cy+(r+4)*Math.sin(aa),'#B9C6D4',1.5)}
+  }
+  // zona replicada
+  if(phi>0.01){
+    var endk=0.55*seg(P,0.9,1);
+    function wof(a){var d=phi-Math.abs(a-th0)+endk;return 20*sm(d/0.5)}
+    function nof(a){var d=phi-Math.abs(a-th0)+endk;return 8*sm(d/0.5)}
+    [[-1,COL.old,0],[-1,COL.nw,1],[1,COL.old,0],[1,COL.nw,1]].forEach(function(s){
+      ctx.beginPath();
+      for(i=0;i<=N;i++){
+        var a=th0-phi+2*phi*i/N,w=wof(a),n=nof(a),rad=(s[2]===0)?(r+s[0]*(4+w)):(r+s[0]*(4+w+n));
+        var x=cx+rad*Math.cos(a),y=cy+rad*Math.sin(a); if(i===0)ctx.moveTo(x,y); else ctx.lineTo(x,y);
+      }
+      ctx.lineWidth=4;ctx.strokeStyle=s[1];ctx.lineCap='butt';ctx.stroke();
+    });
+  }
+  // origen
+  var ox=cx+r*Math.cos(th0),oy=cy+r*Math.sin(th0);
+  ctx.fillStyle='#15803D';ctx.fillRect(ox-3,oy-14,6,28); txt('oriC',ox,oy-26,13,'#15803D',true);
+  // horquillas
+  if(phi>0.01&&phi<Math.PI-0.02){
+    [-1,1].forEach(function(s){var a=th0+s*phi;blob(cx+r*Math.cos(a),cy+r*Math.sin(a),11,COL.hel,'',9)});
+    txt('2 horquillas',cx,cy,14,'#5B6472',true);
+  }
+  if(P>=1){txt('2 moléculas circulares',cx,cy,14,'#15803D',true)}
+}
+function r2Lin(){
+  var L0=470,L1=965,Lw=L1-L0,N=R2.n,E=r2E(),cy=300,i,x;
+  txt('Eucariota',(L0+L1)/2,70,18,'#035A96',true);
+  txt('cromosoma lineal · '+N+(N===1?' origen':' orígenes'),(L0+L1)/2,94,13,'#5B6472',false);
+  var rep=Lw/N,half=E*rep/2,fin=cl((E-0.93)/0.07);
+  // fondo duplex completo (zonas no replicadas)
+  line(L0,cy-4,L1,cy-4,COL.old,4,null); line(L0,cy+4,L1,cy+4,COL.old,4,null);
+  for(x=L0;x<=L1;x+=9)line(x,cy-4,x,cy+4,'#B9C6D4',1.2);
+  var gmax=Math.min(34,rep*0.45);
+  for(i=0;i<N;i++){
+    var c=L0+(i+0.5)*rep;
+    if(E>0.002){
+      ctx.fillStyle='#fff';ctx.fillRect(c-half,cy-12,2*half,24);
+      [-1,1].forEach(function(s){
+        [[0,COL.old,0],[1,COL.nw,1]].forEach(function(k){
+          ctx.beginPath();
+          for(var j=0;j<=24;j++){
+            var xx=c-half+2*half*j/24,u=(xx-c)/Math.max(half,1),lens=Math.sqrt(Math.max(0,1-u*u));
+            var gp=(gmax*lens*(1-fin)+9*fin);
+            var yy=cy+s*(gp+4+(k[2]?-s*0:0)) + s*(k[2]?8:0)*lens*(1-fin)*0 ;
+            var off=(k[2]?s*7*sm(lens*3):0);
+            yy=cy+s*(gp+ (k[2]?7:0)*Math.min(1,lens*3+fin));
+            if(j===0)ctx.moveTo(xx,yy); else ctx.lineTo(xx,yy);
+          }
+          ctx.lineWidth=4;ctx.strokeStyle=k[1];ctx.lineCap='butt';ctx.stroke();
+        });
+      });
+      if(half<rep/2-1){ [-1,1].forEach(function(s){blob(c+s*half,cy,7,COL.hel,'',8)}) }
+    }
+    // marca del origen
+    ctx.fillStyle='#15803D';ctx.fillRect(c-2,cy-46,4,16);
+    if(N<=10)line(c,cy-30,c,cy-46,'#15803D',3);
+  }
+  if(N<=5)txt('origen',L0+0.5*rep,cy-58,12,'#15803D',true);
+  // replicón
+  var b0=L0+2,b1=L0+rep-2,by=cy+70;
+  ctx.strokeStyle='#035A96';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(b0,by-8);ctx.lineTo(b0,by);ctx.lineTo(b1,by);ctx.lineTo(b1,by-8);ctx.stroke();
+  txt('replicón',(b0+b1)/2,by+16,13,'#035A96',true);
+  if(fin>0.5)txt('2 moléculas lineales',(L0+L1)/2,cy+110,14,'#15803D',true);
+}
+function r2Draw(){
+  r2Ring(); r2Lin();
+  // barras de progreso
+  var P=r2P(),E=r2E(),T=r2Tmax();
+  txt('Copiado del ADN',500,425,13,'#5B6472',true);
+  function bar(y,lab,v,c){
+    txt(lab,60,y,13,'#1F2937',true,'left');
+    rr(190,y-9,520,18,9);ctx.fillStyle='#E5E9EF';ctx.fill();
+    if(v>0){rr(190,y-9,Math.max(18,520*v),18,9);ctx.fillStyle=c;ctx.fill();}
+    txt(Math.round(v*100)+' %',760,y,14,v>=1?'#15803D':'#1F2937',true,'left');
+  }
+  bar(458,'Procariota',P,COL.nwD); bar(492,'Eucariota',E,'#0F766E');
+  txt('Tiempo',60,534,13,'#1F2937',true,'left');
+  line(190,534,710,534,'#9AA5B1',2); line(190+520*(1/T),526,190+520*(1/T),542,COL.nwD,3);
+  line(190+520*(R2.n>=10?1/T:1),526,190+520*(R2.n>=10?1/T:1),542,'#0F766E',3);
+  circ(190+520*R2.t,534,8,'#035A96');
+  txt('fin procariota',190+520*(1/T),556,11.5,COL.nwD,true);
+  if(R2.n<10)txt('fin eucariota',190+520,556,11.5,'#0F766E',true,'right');
+  else if(T===1)txt('(los dos terminan a la vez)',190+520*(1/T)+95,556,11.5,'#5B6472',false);
+}
+function r2Info(){
+  var N=R2.n,P=r2P(),E=r2E(),t;
+  if(N===10)t='<b>Con 10 orígenes</b> la célula eucariota copia su cromosoma en el mismo tiempo que la procariota, aunque cada horquilla va unas 10 veces más despacio.';
+  else if(N===1)t='<b>Con un solo origen</b> la copia eucariota tardaría unas 10 veces más (cada horquilla es 10 veces más lenta). Por eso necesita muchos orígenes a la vez.';
+  else t='<b>Con '+N+' orígenes</b> el cromosoma eucariota tarda '+(10/N)+' veces más que el procariota. Aumenta los orígenes para ver cómo se compensa la lentitud.';
+  t+='<br>Cada burbuja crece en los dos sentidos (<b>bidireccional</b>). Cada trozo copiado desde un origen es un <b>replicón</b>.';
+  setInfo(t);
+}
+function r2Set(){
+  [1,2,5,10].forEach(function(n){$('r2n'+n).className=(R2.n===n?'on':'')});
+  r2Info();
+}
+[1,2,5,10].forEach(function(n){$('r2n'+n).onclick=function(){R2.n=n;r2Set()}});
+$('r2sl').oninput=function(){R2.t=this.value/1000;R2.playing=false;$('r2pl').textContent='▶'};
+$('r2pl').onclick=function(){
+  if(R2.playing){R2.playing=false;this.textContent='▶';return}
+  if(R2.t>=1)R2.t=0; R2.playing=true; this.textContent='⏸';
+};
+addStation({group:'rep',tab:'2 · Orígenes y horquillas',ready:true,ctl:'c2',draw:r2Draw,update:r2Update,
+  sub:'Procariotas y eucariotas: un origen o muchos.',
+  caseT:'Pregunta',
+  caseB:'Una célula eucariota tiene mucho más ADN que una bacteria y sus horquillas avanzan más despacio, y sin embargo las dos tardan un tiempo comparable en copiar su genoma. ¿Cómo es posible?',
+  legend:[[COL.old,'ADN antiguo'],[COL.nw,'ADN nuevo'],[COL.hel,'Horquilla (helicasa)'],['#15803D','Origen']],
+  note:'Esquema: las proporciones y los tiempos son ilustrativos.',
+  enter:function(){R2.t=0;R2.playing=false;$('r2pl').textContent='▶';r2Set()}});
+
+/* ============================================================
+   R3 · La horquilla de replicación
+   ============================================================ */
+var R3={t:0,playing:false,slow:false,ends:true,names:true,wo:{},sel:null,hits:[],te:0};
+var F0=700,FD=420,LF=105,PL=36,XL5=880,GD=0.14,YT=190,YB=450,YM=320,YLD=232,YLG=408;
+var FRAG=[{x:789,tk:-1}];
+(function(){for(var k=1;k<=4;k++)FRAG.push({x:684-(k-1)*105,tk:0.05+(k-1)*0.25})})();
+var WO=[['hel','Helicasa'],['topo','Topoisomerasa'],['ssb','Proteínas SSB'],['prim','Primasa'],['pol3','ADN pol III'],['pol1','ADN pol I'],['lig','ADN ligasa']];
+var ENZTXT={
+  hel:'<b>Helicasa:</b> abre la doble hélice rompiendo los puentes de hidrógeno entre las bases. Es la que hace avanzar la horquilla.',
+  topo:'<b>Topoisomerasa:</b> elimina la tensión que se acumula por delante de la horquilla cortando y soldando la hélice (en bacterias, girasa).',
+  ssb:'<b>Proteínas SSB:</b> se unen a las cadenas sencillas y evitan que vuelvan a juntarse.',
+  prim:'<b>Primasa (ARN polimerasa):</b> fabrica un cebador de ARN de unos 10 nucleótidos. Aporta el extremo 3′ libre que la ADN polimerasa necesita para empezar.',
+  pol3:'<b>ADN polimerasa III:</b> es la enzima principal de la replicación. Añade nucleótidos al extremo 3′-OH que proporciona el cebador, siempre en sentido 5′→3′, y alarga la adelantada y cada fragmento de la retrasada.',
+  pol1:'<b>ADN polimerasa I:</b> retira los cebadores de ARN que fabrica la primasa y coloca ADN en su lugar. Actúa sobre todo en la hebra retrasada, que tiene un cebador por fragmento.',
+  pol2:'<b>ADN polimerasa II:</b> corrige los errores de apareamiento (nucleótidos mal incorporados) y participa en la reparación del ADN dañado. No aparece en el dibujo de la horquilla: actúa solo cuando hay un error.',
+  lig:'<b>ADN ligasa:</b> une fragmentos de ADN con enlaces fosfodiéster (por ejemplo, los fragmentos de Okazaki).'
+};
+function r3Stall(){
+  var w=R3.wo; if(w.hel)return 0; if(w.topo)return 0.42; if(w.ssb)return 0.5; return 1;
+}
+function r3Update(dt){
+  if(R3.playing){R3.t+=dt/(R3.slow?80:40); if(R3.t>=1){R3.t=1;R3.playing=false;$('r3pl').textContent='▶';}}
+  $('r3sl').value=Math.round(R3.t*1000);
+  R3.te=Math.min(R3.t,r3Stall());
+}
+function r3Fr(k,te){ // estado del fragmento k
+  var f=FRAG[k],pre=(k===0),tk=f.tk;
+  var prim=pre?1:seg(te,tk-0.03,tk+0.01);
+  var g=pre?1:(R3.wo.pol3?0:seg(te,tk,tk+GD));
+  if(!pre&&R3.wo.prim)prim=0;
+  return {x:f.x,prim:prim,g:g,tk:tk};
+}
+function r3Draw(){
+  var te=R3.te,xf=F0-FD*te,cx=xf+90,w=R3.wo,i,k;
+  R3.hits=[];
+  var act={hel:!w.hel&&te<r3Stall()+1e-9&&R3.t<1,prim:false,pol3:false,pol1:false,lig:false};
+  // ---- cadenas molde ----
+  function tpath(yEnd){
+    ctx.beginPath(); ctx.moveTo(xf,YM+(yEnd<YM?-14:14)); ctx.bezierCurveTo(xf+40,YM+(yEnd<YM?-14:14),xf+40,yEnd,cx,yEnd); ctx.lineTo(962,yEnd);
+  }
+  // parental
+  for(i=40;i<xf;i+=12)line(i,YM-14,i,YM+14,'#B9C6D4',1.6);
+  line(40,YM-14,xf,YM-14,COL.old,8); line(40,YM+14,xf,YM+14,COL.old,8);
+  ctx.lineWidth=8;ctx.lineCap='butt';ctx.strokeStyle=COL.old; tpath(YT);ctx.stroke(); tpath(YB);ctx.stroke();
+  // tension por falta de topoisomerasa
+  if(w.topo){
+    var tn=seg(te,0.1,0.42);
+    for(i=0;i<4;i++){ var bx=xf-30-i*34; ctx.save();ctx.globalAlpha=0.35+0.65*tn;ctx.strokeStyle='#C83228';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(bx,YM-34);ctx.lineTo(bx-9,YM-18);ctx.lineTo(bx+3,YM-8);ctx.lineTo(bx-8,YM+8);ctx.stroke();ctx.restore(); }
+    if(tn>0.5)txt('tensión',Math.max(80,xf-90),YM-48,13,'#C83228',true);
+  }
+  // reasociacion por falta de SSB
+  if(w.ssb){
+    var sn=seg(te,0.1,0.5);
+    for(i=0;i<5;i++){var rx=cx+20+i*22; var yy=lerp(YT,YM-14,0.0); line(rx,lerp(YT,YM,Math.min(1,0.15*i+sn*0.6)),rx,lerp(YB,YM,Math.min(1,0.15*i+sn*0.6)),'#C83228',2,[4,4]);}
+    if(sn>0.5)txt('las cadenas se vuelven a unir',cx+90,YM,13,'#C83228',true,'left');
+  }
+  // ---- hebra adelantada ----
+  var xp=Math.min(XL5-PL,xf+110);
+  var lead=!w.prim;
+  if(lead){
+    var pr=PL; line(XL5-PL,YLD,XL5,YLD,COL.pri,9);
+    if(!w.pol3){
+      for(i=xp;i<XL5-PL;i+=12)line(i,YT+4,i,YLD-4,'#A5E2F0',1.6);
+      line(xp,YLD,XL5-PL,YLD,COL.lead,9);
+    }
+    for(i=XL5-PL;i<XL5;i+=12)line(i,YT+4,i,YLD-4,'#F2B3D6',1.6);
+    if(!w.pol3)act.pol3=true;
+  }
+  // ---- hebra retrasada ----
+  // tramo ya unido (fragmentos antiguos)
+  if(!w.prim){
+    for(i=894;i<958;i+=12)line(i,YLG+4,i,YB-4,'#F8D9A8',1.6);
+    line(894,YLG,958,YLG,COL.lag,9);
+  }
+  var frs=[],kk=-1;
+  for(k=0;k<FRAG.length;k++){frs.push(r3Fr(k,te)); if(frs[k].prim>0&&frs[k].tk<=te+0.03&&k>0)kk=k; else if(k===0)kk=0}
+  var growing=-1,primerAt=-1,nickList=[];
+  for(k=0;k<FRAG.length;k++){
+    var f=frs[k]; if(f.prim<=0)continue;
+    var x=f.x,dnaLen=f.g*(LF-PL);
+    // procesamiento del cebador del fragmento k (por el fragmento k-1 mas joven)
+    var rp=0,sealed=false,nickX=x;
+    if(k<FRAG.length-1){
+      var yg=FRAG[k+1],c=yg.tk+GD;
+      var rpT=(w.pol1||w.prim||w.pol3)?0:seg(te,c+0.04,c+0.14);
+      rp=rpT; var lg=(w.lig||w.pol1||w.pol3||w.prim)?0:seg(te,c+0.14,c+0.22);
+      sealed=lg>=1; nickX=x+PL*rp;
+      if(rp>0&&rp<1)act.pol1=true; if(lg>0&&lg<1)act.lig=true;
+      if(frs[k+1].prim>0&&frs[k+1].g>=1){ nickList.push({x:nickX,sealed:sealed,k:k,rp:rp,lg:lg}); }
+    }
+    // cebador (naranja) y reemplazo
+    var pv=PL*f.prim;
+    if(rp>0){ line(x,YLG,x+PL*rp,YLG,COL.lag,9); line(x+PL*rp,YLG,x+PL,YLG,COL.pri,9); }
+    else line(x,YLG,x+pv,YLG,COL.pri,9);
+    // adn del fragmento
+    if(dnaLen>0){ line(x+PL,YLG,x+PL+dnaLen,YLG,COL.lag,9); }
+    for(i=x;i<x+PL*f.prim+dnaLen;i+=12)line(i,YLG+4,i,YB-4,i<x+PL*(rp>0?rp:0)||i>=x+PL?'#F8D9A8':'#F2B3D6',1.6);
+    if(f.g>0&&f.g<1){growing=k}
+    if(f.prim>0&&f.prim<1)primerAt=k;
+    if(rp>0&&rp<1){ blob(x+PL*rp,YLG-34,17,COL.pol1,'Pol I',9,R3.sel==='pol1'); R3.hits.push({x:x+PL*rp,y:YLG-34,r:20,k:'pol1'}); line(x+PL*rp,YLG-17,x+PL*rp,YLG-3,COL.pol1,2.5); }
+  }
+  // marcas de mella (nick) sin sellar
+  nickList.forEach(function(n){
+    if(!n.sealed){
+      var kk2=n.k+1; var done=(frs[kk2].g>=1);
+      if(done){ line(n.x,YLG-9,n.x,YLG+9,'#fff',3); if(w.lig||w.pol1){ line(n.x,YLG-14,n.x,YLG+14,'#C83228',2.5); } }
+    } else {
+      line(n.x-1,YLG,n.x+1,YLG,COL.lag,9);
+    }
+    if(n.lg>0&&n.lg<1){ blob(n.x,YLG-34,17,COL.lig,'Ligasa',8,R3.sel==='lig'); R3.hits.push({x:n.x,y:YLG-34,r:20,k:'lig'}); line(n.x,YLG-17,n.x,YLG-3,COL.lig,2.5); }
+  });
+  // primasa (hebra retrasada)
+  if(primerAt>=0){ var pf=frs[primerAt]; act.prim=true; blob(pf.x+PL*pf.prim*0.5,YLG-34,18,COL.prim,'Primasa',8,R3.sel==='prim'); R3.hits.push({x:pf.x+PL*pf.prim*0.5,y:YLG-34,r:20,k:'prim'}); }
+  // pol III hebra retrasada
+  if(!w.prim&&!w.pol3){
+    var kg=-1;
+    for(k=1;k<FRAG.length;k++){ if(frs[k].prim>0.99||frs[k].g>0)kg=k; }
+    var px=null,py=YLG-34;
+    if(growing>=0){ px=frs[growing].x+PL+frs[growing].g*(LF-PL); act.pol3=true; }
+    else if(kg>=0&&kg<FRAG.length-1){
+      var a=FRAG[kg].tk+GD,b=FRAG[kg+1].tk-0.03,s=sm((te-a)/(b-a));
+      px=lerp(FRAG[kg].x+LF,FRAG[kg+1].x+PL,s); py=YLG-34-26*Math.sin(Math.PI*cl((te-a)/(b-a)));
+    } else if(kg>=0){ px=FRAG[kg].x+LF; }
+    if(px!==null){ blob(px,py,20,COL.pol3,'Pol III',9,R3.sel==='pol3'); R3.hits.push({x:px,y:py,r:22,k:'pol3'}); if(growing>=0)line(px,py+20,px,YLG-4,COL.pol3,2.5); }
+  }
+  // ---- enzimas en la horquilla ----
+  if(lead&&!w.pol3){ blob(xp,YLD-36,19,COL.pol3,'Pol III',9,R3.sel==='pol3'); R3.hits.push({x:xp,y:YLD-36,r:22,k:'pol3'}); line(xp,YLD-17,xp,YLD-3,COL.pol3,2.5); }
+  if(lead&&te<0.07&&!w.prim){ blob(XL5-PL/2,YLD-36,17,COL.prim,'Primasa',8,R3.sel==='prim'); R3.hits.push({x:XL5-PL/2,y:YLD-36,r:20,k:'prim'}); act.prim=true; }
+  // cebador de la adelantada si falta pol III: solo cebador
+  if(!w.hel||te>0){ blob(xf,YM,24,COL.hel,'Helicasa',9,R3.sel==='hel'); R3.hits.push({x:xf,y:YM,r:26,k:'hel'}); }
+  if(!w.topo){ blob(xf-56,YM,17,COL.topo,'Topo',8,R3.sel==='topo'); R3.hits.push({x:xf-56,y:YM,r:20,k:'topo'}); }
+  else { }
+  // SSB: cuentas en moldes expuestos
+  if(!w.ssb){
+    for(i=Math.ceil((cx+4)/16)*16;i<Math.min(XL5-PL-4,xp-4)+0;i+=16){}
+    for(i=cx+6;i<xp-6&&i<XL5-PL;i+=16)circ(i,YT,5,COL.ssb,'rgba(30,60,90,.5)',1);
+    for(i=cx+6;i<940;i+=16){
+      var cov=false; for(k=0;k<FRAG.length;k++){var ff=frs[k]; if(ff.prim>0&&i>=ff.x-4&&i<=ff.x+PL*ff.prim+ff.g*(LF-PL)+4)cov=true;}
+      if(i>=890)cov=true; if(!cov)circ(i,YB,5,COL.ssb,'rgba(30,60,90,.5)',1);
+    }
+  }
+  // ---- extremos 5'/3' ----
+  if(R3.ends){
+    txt('5′',22,YM-14,17,COL.red,true,'left'); txt('3′',22,YM+14+6,17,COL.red,true,'left');
+    txt('3′',984,YT,17,COL.red,true,'right'); txt('5′',984,YB,17,COL.red,true,'right');
+    if(lead){ txt('5′',XL5+6,YLD,16,COL.red,true,'left'); if(!w.pol3)txt('3′',xp-26,YLD+2,16,COL.red,true,'right'); }
+    if(growing>=0){ var gf=frs[growing]; txt('5′',gf.x-4,YLG+20,15,COL.red,true,'right'); txt('3′',gf.x+PL+gf.g*(LF-PL)+6,YLG+20,15,COL.red,true,'left'); }
+  }
+  // ---- rotulos y flechas ----
+  if(R3.names){
+    txt('Hebra adelantada (continua)',620,YT-28,14,COL.leadD,true);
+    txt('Hebra retrasada (fragmentos de Okazaki)',620,YB+30,14,COL.lagD,true);
+    txt('cadena molde',846,YT-18,12,'#5B6472',false); txt('cadena molde',846,YB+20,12,'#5B6472',false);
+  }
+  arrow(950,YM+8,780,YM+8,'#6B7280',3.5); txt('Avance de la horquilla',865,YM-10,13,'#6B7280',true);
+  if(lead&&!w.pol3&&!w.prim){ arrow(820,YLD+26,640,YLD+26,COL.lead,3); txt('síntesis 5′→3′',730,YLD+40,12.5,COL.leadD,true); }
+  if(growing>=0){ var g2=frs[growing]; arrow(g2.x+PL,YLG+30,g2.x+LF,YLG+30,COL.lag,3); txt('síntesis 5′→3′',g2.x+PL+30,YLG+44,12.5,COL.lagD,true); }
+  // aviso de parada
+  if(R3.t>r3Stall()+1e-6||(w.hel)){
+    rr(250,560,500,40,10);ctx.fillStyle='rgba(185,28,28,.92)';ctx.fill();
+    txt(w.hel?'Sin helicasa la doble hélice no se abre: no hay horquilla':(w.topo?'Sin topoisomerasa la tensión detiene la horquilla':'Sin proteínas SSB las cadenas se vuelven a unir y la horquilla se detiene'),500,580,14,'#fff',true);
+  }
+  if(w.prim&&!w.hel)txt('Sin primasa no hay cebador: la ADN polimerasa no puede empezar ninguna cadena nueva',500,590,14,'#B91C1C',true);
+  else if(w.pol3&&!w.hel)txt('Sin ADN polimerasa III solo hay cebadores: no se sintetiza ADN nuevo',500,590,14,'#B91C1C',true);
+  else if(w.pol1&&!w.hel&&te>0.3)txt('Sin ADN polimerasa I los cebadores de ARN no se retiran y los fragmentos no pueden unirse',500,590,14,'#B91C1C',true);
+  else if(w.lig&&!w.hel&&te>0.3)txt('Sin ligasa los fragmentos de Okazaki quedan sin unir (muescas en rojo)',500,590,14,'#B91C1C',true);
+  R3.act=act;
+  r3Chips(act);
+}
+var R3CH=[['hel','Helicasa',0.02,'#8250BE'],['prim','Primasa',0.04,'#D6288C'],['pol3','ADN pol III',0.11,'#3CAA46'],['pol1','ADN pol I',0.28,'#148787'],['lig','Ligasa',0.37,'#8C5A32'],['pol2','ADN pol II',null,'#6E788C']];
+function r3Chips(act){
+  var kids=$('r3ch').children,i,last=null;
+  for(i=0;i<R3CH.length;i++){
+    var on=!!act[R3CH[i][0]]||R3.sel===R3CH[i][0];
+    kids[i].className='chip'+(on?' act':''); kids[i].style.setProperty('--cc',R3CH[i][3]);
+    if(on)last=R3CH[i][0];
+  }
+  var key=R3.sel||last;
+  var t;
+  if(R3.sel)t=ENZTXT[R3.sel]+'<br><span class="note">(Toca otra enzima en el dibujo o pulsa ▶.)</span>';
+  else if(R3.wo.hel||R3.t>r3Stall()+1e-6)t='<b>La horquilla se ha detenido.</b> Quita otra enzima o pulsa «Todas presentes» (vuelve a pulsar la enzima quitada).';
+  else if(key)t=ENZTXT[key];
+  else t='Pulsa ▶ o mueve el control para ver cómo avanza la horquilla. También puedes tocar cualquier enzima del dibujo.';
+  if(R3.info!==t){R3.info=t;setInfo(t)}
+}
+R3.info='';
+function r3Down(x,y){
+  var h=R3.hits,i,best=null,bd=1e9;
+  for(i=0;i<h.length;i++){var d=Math.hypot(x-h[i].x,y-h[i].y); if(d<h[i].r+8&&d<bd){bd=d;best=h[i].k}}
+  R3.sel=(best===R3.sel)?null:best;
+}
+function r3Wo(){
+  var host=$('r3wo'); host.innerHTML='';
+  WO.forEach(function(o){
+    var b=document.createElement('button'); b.textContent='Sin '+o[1].replace('Proteínas ','').replace('ADN ligasa','ligasa').replace('ADN ',''); b.id='wo_'+o[0];
+    b.style.fontSize='11px'; b.style.padding='3px 2px';
+    b.onclick=function(){ R3.wo[o[0]]=!R3.wo[o[0]]; b.className=R3.wo[o[0]]?'on':''; R3.sel=null; if(R3.wo[o[0]]&&R3.t<0.3)R3.t=Math.max(R3.t,0.3); R3.info=''; };
+    host.appendChild(b);
+  });
+}
+(function(){
+  var host=$('r3ch'); R3CH.forEach(function(c){
+    var d=document.createElement('div'); d.className='chip'; d.textContent=c[1];
+    d.onclick=function(){ if(c[2]===null){R3.sel=(R3.sel===c[0]?null:c[0]);R3.info='';return} R3.t=c[2];R3.playing=false;$('r3pl').textContent='▶';R3.sel=null;R3.info=''};
+    host.appendChild(d);
+  });
+  r3Wo();
+})();
+$('r3sl').oninput=function(){R3.t=this.value/1000;R3.playing=false;$('r3pl').textContent='▶';R3.sel=null;R3.info=''};
+$('r3pl').onclick=function(){ if(R3.playing){R3.playing=false;this.textContent='▶';return} if(R3.t>=1)R3.t=0; R3.playing=true;this.textContent='⏸';R3.sel=null;R3.info='' };
+$('r3sp').onclick=function(){R3.slow=!R3.slow;this.className=R3.slow?'on':''};
+$('r3en').onclick=function(){R3.ends=!R3.ends;this.className=R3.ends?'on':''};
+$('r3nm').onclick=function(){R3.names=!R3.names;this.className=R3.names?'on':''};
+addStation({group:'rep',tab:'3 · La horquilla',ready:true,ctl:'c3',draw:r3Draw,update:r3Update,down:r3Down,
+  sub:'Las enzimas de la horquilla, paso a paso.',
+  caseT:'Pregunta',
+  caseB:'Las dos cadenas del ADN corren en sentidos opuestos, pero la ADN polimerasa solo trabaja en un sentido (5′→3′). ¿Cómo se copian las dos a la vez?',
+  legend:[[COL.old,'Cadena molde (antigua)'],[COL.lead,'Hebra adelantada (nueva)'],[COL.lag,'Hebra retrasada (nueva)'],[COL.pri,'Cebador y primasa (ARN)'],[COL.hel,'Helicasa'],[COL.topo,'Topoisomerasa'],[COL.ssb,'Proteínas SSB'],[COL.pol3,'ADN pol III'],[COL.pol1,'ADN pol I'],[COL.pol2,'ADN pol II'],[COL.lig,'Ligasa']],
+  note:'Esquema de una horquilla procariota (ADN parental a la izquierda; la horquilla avanza hacia la izquierda).',
+  enter:function(){R3.sel=null;R3.info='';}});
+
+/* ============================================================
+   R4 · Construye la cadena (reglas de la ADN polimerasa) y problemas
+   ============================================================ */
+var R4={mode:'build',flip:false,T:[],nw:[],noPrimer:false,err:0,msg:'',shake:0,shakeW:'',ppi:0,fixed:0,pending:null,
+  pSeq:'',pFlip:false,pAns:'',pState:'idle',pMsg:'',pShow:false};
+var NB=9,NP=2;
+function r4Rand(n){var s='ACGT',o=[],i;for(i=0;i<n;i++)o.push(s.charAt(Math.floor(Math.random()*4)));return o}
+function r4Order(){var o=[],i;for(i=0;i<NB;i++)o.push(R4.flip?NB-1-i:i);return o}
+function r4New(){
+  R4.T=r4Rand(NB); R4.nw=[]; R4.msg=''; R4.pending=null; R4.ppi=0; R4.fixed=0;
+  if(!R4.noPrimer){var o=r4Order();for(var i=0;i<NP;i++)R4.nw.push({b:comp(R4.T[o[i]]),rna:true,err:false});}
+}
+function r4X(p){return 85+p*(830/(NB-1))}
+function r4Draw(){
+  if(R4.mode==='prob'){r4ProbDraw();return}
+  var o=r4Order(),n=R4.nw.length,i,yN=210,yT=400,sh=0;
+  txt('Cadena nueva (la que sintetiza la ADN pol III)',500,44,16,'#035A96',true);
+  txt('Cadena molde (antigua)',500,505,16,'#0B3C6E',true);
+  // extremos
+  var f=R4.flip;
+  txt(f?'3′':'5′',28,yN,22,COL.red,true,'center'); txt(f?'5′':'3′',972,yN,22,COL.red,true,'center');
+  txt(f?'5′':'3′',28,yT,22,COL.red,true,'center'); txt(f?'3′':'5′',972,yT,22,COL.red,true,'center');
+  line(50,yN-34,950,yN-34,'#9FC6E5',3); line(50,yT+34,950,yT+34,'#8AA3BF',3);
+  for(i=0;i<NB;i++){
+    var x=r4X(i);
+    tile(x,yT,R4.T[i],62,50,1,false,false);
+    line(x,yT+25,x,yT+34,'#8AA3BF',3);
+  }
+  // puentes y nueva
+  for(i=0;i<NB;i++){
+    var p=o[i],x2=r4X(p),t=R4.nw[i];
+    if(t){
+      var jx=0; if(R4.shake>0&&R4.shakeW==='new'&&i===n-1)jx=Math.sin(R4.shake*40)*4;
+      tile(x2+jx,yN,t.b,62,50,1,t.rna,t.err);
+      line(x2,yN+25,x2,yN-34,'#9FC6E5',3);
+      var okp=(t.b===comp(R4.T[p]));
+      var nh=(R4.T[p]==='G'||R4.T[p]==='C')?3:2,hh;
+      for(hh=0;hh<nh;hh++){var ox=(hh-(nh-1)/2)*8;line(x2+ox,yN+30,x2+ox,yT-30,okp?'#7C8794':'#D92D20',2.5,okp?null:[4,3])}
+    } else if(i===n){ ghost(x2,yN,62,50); }
+    else ghost(x2,yN,62,50);
+  }
+  // extremo 3' libre
+  var endIdx=n-1;
+  if(n>0&&n<NB){
+    var ex=r4X(o[endIdx]),dir=f?-1:1;
+    circ(ex+dir*46,yN,18,null,'#C83228',3);
+    txt('3′-OH',ex+dir*46,yN-34,13,COL.red,true);
+    arrow(ex+dir*70,yN+46,ex+dir*70,yN+20,'#C83228',3);
+  }
+  if(n===0&&R4.noPrimer){ txt('Sin cebador: no hay extremo 3′ libre donde añadir',500,300,15,'#B91C1C',true); }
+  // dNTP entrante + PPi
+  if(R4.pending&&R4.pending.t>0){ /* animacion simple de error */ }
+  if(R4.shake>0&&R4.shakeW==='five'){var fx=f?r4X(o[NB-1])+60:r4X(0)-60;txt('✕',fx,yN,34,'#D92D20',true)}
+  // mensajes
+  txt('Primero se coloca un cebador de ARN (magenta); después la ADN pol III añade nucleótidos de ADN',500,570,13.5,'#5B6472',false);
+  txt('dNTP añadidos: '+Math.max(0,n-(R4.noPrimer?0:NP)),500,596,13.5,'#1F2937',true);
+  if(n===NB){
+    rr(250,95,500,46,12);ctx.fillStyle='#E5F6EA';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#15803D';ctx.stroke();
+    txt('Cadena completa: 5′-'+r4Seq()+'-3′',500,118,18,'#15803D',true);
+  }
+}
+function r4Seq(){
+  var o=r4Order(),s=[],i; for(i=0;i<R4.nw.length;i++)s[o[i]]=R4.nw[i].b;
+  var str=s.join(''); return R4.flip?rev(str):str;
+}
+function r4Update(dt){
+  if(R4.shake>0)R4.shake=Math.max(0,R4.shake-dt);
+  if(R4.pending){R4.pending.t-=dt; if(R4.pending.t<=0){R4.nw.pop();R4.fixed++;R4.msg='La <b>ADN polimerasa II</b> corrigió el error de apareamiento: eliminó la base incorrecta y se colocó la correcta.';R4.pending=null;r4Info()}}
+}
+function r4Add(b){
+  if(R4.mode!=='build'||R4.pending)return;
+  var o=r4Order(),n=R4.nw.length;
+  if(n>=NB)return;
+  if(n===0&&R4.noPrimer){R4.msg='<span class="bad">No puede empezar:</span> la ADN polimerasa solo añade nucleótidos a un extremo 3′ libre. Necesita un <b>cebador</b> (lo fabrica la primasa). Pulsa «Poner el cebador».';R4.shake=0.5;R4.shakeW='none';r4Info();return}
+  var need=comp(R4.T[o[n]]);
+  if(b===need){R4.nw.push({b:b,rna:false,err:false});R4.ppi++;R4.msg='Correcto: <b>'+b+'</b> es complementario de <b>'+R4.T[o[n]]+'</b>. Se forma un enlace fosfodiéster en el extremo 3′ (la energía procede del dNTP).';}
+  else if(R4.err===0){R4.msg='<span class="bad">No encaja.</span> La polimerasa selecciona el nucleótido complementario: frente a <b>'+R4.T[o[n]]+'</b> solo entra <b>'+need+'</b>.';R4.shake=0.5;R4.shakeW='none'}
+  else if(R4.err===1){R4.nw.push({b:b,rna:false,err:true});R4.ppi++;R4.pending={t:1.4};R4.shake=0.6;R4.shakeW='new';R4.msg='Se ha incorporado un nucleótido <b>no complementario</b>. Mira qué ocurre…'}
+  else{R4.nw.push({b:b,rna:false,err:true});R4.ppi++;R4.shake=0.6;R4.shakeW='new';R4.msg='<span class="bad">Error sin corregir:</span> si nadie la corrige, la base mal apareada se queda en la cadena nueva. En la siguiente replicación será una <b>mutación</b>.'}
+  r4Info();
+}
+function r4Info(){
+  if(R4.mode==='prob')return;
+  var n=R4.nw.length,t=R4.msg;
+  if(!t){
+    t='La ADN pol III recorre la molde y añade nucleótidos complementarios al extremo <b>3′</b> de la cadena nueva. Pulsa un nucleótido para añadirlo.';
+  }
+  if(n===NB){
+    var errs=R4.nw.filter(function(x){return x.err}).length;
+    t+='<br><b>Cadena nueva (5′→3′):</b> '+r4Seq()+(errs?' · <span class="bad">'+errs+' error(es) sin corregir</span>':'')+'. Pulsa «Nueva secuencia» o gira la molécula y repite.';
+  }
+  setInfo(t);
+}
+function r4Five(){
+  R4.msg='<span class="bad">Imposible.</span> La ADN polimerasa solo puede añadir nucleótidos al extremo <b>3′</b> (el grupo OH libre de la pentosa). Por eso la cadena nueva siempre crece en sentido <b>5′→3′</b>, aunque la molde se lea 3′→5′.';
+  R4.shake=0.6;R4.shakeW='five';r4Info();
+}
+(function(){
+  var host=$('r4nt');
+  ['A','T','G','C'].forEach(function(b){
+    var bt=document.createElement('button'); bt.textContent='d'+b+'TP'; bt.style.background=baseCol(b); bt.style.color='#fff'; bt.style.borderColor=baseCol(b); bt.style.fontSize='13px';
+    bt.onclick=function(){r4Add(b)}; host.appendChild(bt);
+  });
+})();
+$('r4in').onclick=r4Five;
+$('r4fl').onclick=function(){R4.flip=!R4.flip;r4New();R4.msg='Molécula girada: ahora la molde se lee de 5′ a 3′ (de izquierda a derecha). La cadena nueva sigue creciendo de 5′ a 3′, es decir, <b>de derecha a izquierda</b>.';r4Info()};
+$('r4pr').onclick=function(){R4.noPrimer=!R4.noPrimer;this.textContent=R4.noPrimer?'Poner el cebador':'Quitar el cebador';r4New();R4.msg=R4.noPrimer?'Cebador quitado: intenta añadir un nucleótido.':'';r4Info()};
+$('r4nw').onclick=function(){r4New();r4Info()};
+['r4e0','r4e1','r4e2'].forEach(function(id,i){$(id).onclick=function(){R4.err=i;['r4e0','r4e1','r4e2'].forEach(function(x,k){$(x).className=(k===i?'on':'')});}});
+/* problemas */
+function r4PNew(){
+  R4.pSeq=r4Rand(10).join(''); R4.pFlip=Math.random()<0.5; R4.pAns=''; R4.pState='idle'; R4.pMsg=''; R4.pShow=false; $('r4in2').value='';
+  setInfo('<b>Problema:</b> la cadena molde de un ADN es <b>'+(R4.pFlip?'5′-':'3′-')+R4.pSeq+(R4.pFlip?'-3′':'-5′')+'</b>. Escribe la cadena nueva que se sintetiza sobre ella, <b>de 5′ a 3′</b>, y pulsa «Comprobar».');
+}
+function r4PSol(){return R4.pFlip?rev(compS(R4.pSeq)):compS(R4.pSeq)}
+function r4Check(){
+  var a=($('r4in2').value||'').toUpperCase().replace(/[^ACGT]/g,''),sol=r4PSol(),wrong=R4.pFlip?compS(R4.pSeq):rev(compS(R4.pSeq));
+  R4.pAns=a;
+  if(!a){setInfo('Escribe una secuencia (solo A, T, G, C).');return}
+  if(a===sol){R4.pState='ok';R4.pShow=true;setInfo('<span class="ok">Correcto.</span> La cadena nueva es complementaria y <b>antiparalela</b>: 5′-'+sol+'-3′.')}
+  else if(a===wrong){R4.pState='bad';setInfo('<span class="bad">Casi:</span> has escrito las bases complementarias, pero <b>en el sentido contrario</b>. Las cadenas son antiparalelas: si la molde está escrita '+(R4.pFlip?'de 5′ a 3′':'de 3′ a 5′')+', la nueva, escrita de 5′ a 3′, '+(R4.pFlip?'se lee al revés (de derecha a izquierda sobre la molde)':'coincide con el orden de la molde')+'.')}
+  else if(a.length!==R4.pSeq.length){R4.pState='bad';setInfo('<span class="bad">La longitud no coincide:</span> la molde tiene '+R4.pSeq.length+' nucleótidos y la cadena nueva debe tener los mismos.')}
+  else{
+    var bad=0,i,cs=compS(R4.pSeq); for(i=0;i<a.length;i++){if(a.charAt(i)!==sol.charAt(i))bad++}
+    R4.pState='bad';setInfo('<span class="bad">Hay '+bad+' base(s) incorrecta(s).</span> Recuerda: A con T y G con C. Revisa también el sentido de lectura.');
+  }
+}
+$('r4ck').onclick=r4Check; $('r4sol').onclick=function(){R4.pShow=true;R4.pState='sol';setInfo('<b>Solución:</b> cadena nueva 5′-'+r4PSol()+'-3′ (complementaria y antiparalela a la molde).')};
+$('r4np').onclick=r4PNew;
+$('r4in2').addEventListener('keydown',function(e){if(e.key==='Enter')r4Check()});
+function r4ProbDraw(){
+  var n=R4.pSeq.length,i,x0=120,dx=76,yT=330,yN=200;
+  txt('Problema de replicación',500,44,18,'#035A96',true);
+  txt('Cadena molde dada',500,150,15,'#0B3C6E',true);
+  var f=R4.pFlip;
+  txt(f?'5′':'3′',60,yT,22,COL.red,true,'center'); txt(f?'3′':'5′',940,yT,22,COL.red,true,'center');
+  line(95,yT+34,905,yT+34,'#8AA3BF',3);
+  for(i=0;i<n;i++){ tile(x0+i*dx*0.98+10,yT,R4.pSeq.charAt(i),58,48,1,false,false); }
+  txt('Cadena nueva (tu respuesta, de 5′ a 3′)',500,450,15,'#035A96',true);
+  if(R4.pShow){
+    var sol=r4PSol(),solD=f?rev(sol):sol; // en pantalla, izquierda a derecha segun la molde
+    txt(f?'3′':'5′',60,yN,22,COL.red,true,'center'); txt(f?'5′':'3′',940,yN,22,COL.red,true,'center');
+    for(i=0;i<n;i++){ tile(x0+i*dx*0.98+10,yN,solD.charAt(i),58,48,1,false,false); line(x0+i*dx*0.98+10,yN+24,x0+i*dx*0.98+10,yT-24,'#7C8794',2.5); }
+    txt('Se ve alineada con la molde (antiparalela)',500,250,13,'#5B6472',false);
+    txt('Respuesta correcta, de 5′ a 3′:  5′-'+sol+'-3′',500,496,20,'#15803D',true);
+  } else {
+    for(i=0;i<n;i++)ghost(x0+i*dx*0.98+10,yN,58,48);
+    txt('Escribe tu respuesta en el panel',500,496,15,'#5B6472',false);
+  }
+  if(R4.pAns&&!R4.pShow)txt('Tu respuesta: 5′-'+R4.pAns+'-3′',500,530,17,R4.pState==='bad'?'#B91C1C':'#1F2937',true);
+}
+function r4Mode(m){
+  R4.mode=m; $('r4mb').className=m==='build'?'on':''; $('r4mp').className=m==='prob'?'on':'';
+  $('r4build').style.display=m==='build'?'flex':'none'; $('r4prob').style.display=m==='prob'?'flex':'none';
+  if(m==='prob'){r4PNew();} else {r4Info();}
+}
+$('r4mb').onclick=function(){r4Mode('build')}; $('r4mp').onclick=function(){r4Mode('prob')};
+addStation({group:'rep',tab:'4 · Construye la cadena',ready:true,ctl:'c4',draw:r4Draw,update:r4Update,
+  sub:'La polimerasa solo trabaja en un sentido; practica la polaridad.',
+  caseT:'Pregunta',
+  caseB:'Escribir la cadena complementaria parece fácil, pero el error más frecuente en los problemas es no invertir el sentido. ¿Por qué la cadena nueva es antiparalela y siempre crece de 5′ a 3′?',
+  legend:[[COL.A,'A'],[COL.T,'T'],[COL.G,'G'],[COL.C,'C'],[COL.pri,'Cebador (ARN, U en lugar de T)']],
+  note:'En el cebador de ARN, la timina se sustituye por uracilo (U).',
+  enter:function(){r4Mode('build');r4New();r4Info()}});
+
+/* ============================================================
+   R5 · ¿Adelantada o retrasada? (problema de la horquilla)
+   ============================================================ */
+var R5={dir:-1,top5:true,L:2000,F:500,sel:null,sel2:null,show:false,ck:false,
+  combos:[[2000,500],[1500,500],[2000,1000],[3000,500],[1200,400],[1800,600]]};
+function r5Lead(){return R5.top5?'a':'b'}
+function tri(x,y,s,col,sz){ctx.save();ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-s*sz,y-sz*0.75);ctx.lineTo(x-s*sz,y+sz*0.75);ctx.closePath();ctx.fill();ctx.restore()}
+function r5NF(){return R5.L/R5.F}
+function r5Stmt(){
+  return '<b>Problema:</b> la figura muestra una horquilla de replicación con los extremos de las hebras A y B. En el tramo ya copiado, de <b>'+R5.L+' pb</b>, la hebra retrasada se ha sintetizado en fragmentos de <b>'+R5.F+' nucleótidos</b>. Responde a las tres preguntas y pulsa «Comprobar».';
+}
+function r5Sync(){
+  $('r5a').className=(R5.sel==='a'?'on':''); $('r5b').className=(R5.sel==='b'?'on':'');
+  $('r5s0').className=(R5.sel2===0?'on':''); $('r5s1').className=(R5.sel2===1?'on':'');
+}
+function r5New(){
+  R5.dir=Math.random()<0.5?-1:1; R5.top5=Math.random()<0.5;
+  var c=R5.combos[Math.floor(Math.random()*R5.combos.length)]; R5.L=c[0]; R5.F=c[1];
+  R5.sel=null; R5.sel2=null; R5.show=false; R5.ck=false;
+  $('r5nf').value=''; $('r5np').value='';
+  r5Sync(); setInfo(r5Stmt());
+}
+function r5Draw(){
+  var xf=430,YA=300,YB2=340,YTa=165,YBa=475,x0=70,xe=935,i;
+  function X(x){return R5.dir<0?x:1000-x}
+  function strand(yP,yA,col,w,al){
+    ctx.save(); ctx.globalAlpha=al===undefined?1:al; ctx.lineCap='butt'; ctx.lineJoin='round'; ctx.strokeStyle=col; ctx.lineWidth=w;
+    ctx.beginPath(); ctx.moveTo(X(x0),yP); ctx.lineTo(X(xf),yP);
+    ctx.bezierCurveTo(X(xf+70),yP,X(xf+80),yA,X(xf+150),yA); ctx.lineTo(X(xe),yA); ctx.stroke(); ctx.restore();
+  }
+  function rung(x,y1,y2,col){var d=y2>y1?5:-5; line(x,y1+d,x,y2-d,col,2)}
+  var lt=R5.top5, leadK=r5Lead();
+  txt('Problema de la horquilla',500,32,18,'#035A96',true);
+  // halos: seleccion o resultado
+  var yA1=YA,yTa1=YTa,yB1=YB2,yBa1=YBa;
+  if(R5.ck){
+    strand(lt?YA:YB2,lt?YTa:YBa,COL.lead,19,0.35); strand(lt?YB2:YA,lt?YBa:YTa,COL.lag,19,0.35);
+  } else if(R5.sel){
+    strand(R5.sel==='a'?YA:YB2,R5.sel==='a'?YTa:YBa,'#FFB400',19,0.55);
+  }
+  for(i=x0+8;i<xf-6;i+=14)rung(X(i),YA,YB2,'#B9C6D4');
+  strand(YA,YTa,COL.old,9); strand(YB2,YBa,COL.old,9);
+  // helicasa y avance
+  blob(X(xf),320,22,COL.hel,'Helicasa',9);
+  arrow(X(400),236,X(250),236,'#6B7280',3.5); txt('La horquilla avanza',X(325),216,14,'#6B7280',true);
+  pill('Hebra A',X(180),264,COL.old,14); pill('Hebra B',X(180),376,COL.old,14);
+  // extremos 5'/3'
+  var tp=lt?'5′':'3′', ta=lt?'3′':'5′', bp=lt?'3′':'5′', ba=lt?'5′':'3′';
+  txt(tp,X(x0-24),YA,22,COL.red,true); txt(bp,X(x0-24),YB2,22,COL.red,true);
+  txt(ta,X(xe+24),YTa,22,COL.red,true); txt(ba,X(xe+24),YBa,22,COL.red,true);
+  txt('Tramo ya copiado: '+R5.L+' pb · fragmentos de Okazaki de '+R5.F+' nucleótidos',500,612,14,'#5B6472',false);
+  if(R5.show){
+    var yl=lt?YTa:YBa, yn=lt?YTa+28:YBa-28, yg=lt?YBa:YTa, yng=lt?YBa-28:YTa+28, xa=xf+170, xb=xe-6, nF=r5NF();
+    // adelantada: una sola hebra continua; 5' lejos de la horquilla, crece hacia ella
+    for(i=xa;i<xb;i+=14)rung(X(i),yl,yn,'#A5E2F0');
+    line(X(xb),yn,X(xa),yn,COL.lead,9);
+    line(X(xb),yn,X(xb-46),yn,COL.pri,9);
+    tri(X(xa-8),yn,R5.dir,COL.lead,14);
+    txt('5′',X(xb+18),yn+(lt?16:-16),15,COL.red,true); txt('3′',X(xa-22),yn+(lt?16:-16),15,COL.red,true);
+    txt('Hebra adelantada (continua)',X((xa+xb)/2),lt?yl-32:yl+32,15,COL.leadD,true);
+    // retrasada: fragmentos; 5' (cebador) cerca de la horquilla, crecen alejandose
+    var w=(xb-xa)/nF, k;
+    for(k=0;k<nF;k++){
+      var xs=xa+k*w+3, x2=xs+w-8;
+      for(i=xs;i<x2;i+=14)rung(X(i),yg,yng,'#F8D9A8');
+      line(X(xs),yng,X(xs+16),yng,COL.pri,9);
+      line(X(xs+16),yng,X(x2),yng,COL.lag,9);
+      tri(X(x2+6),yng,-R5.dir,COL.lag,14);
+      txt(String(nF-k),X((xs+x2)/2),yng+(lt?-18:18),13,COL.lagD,true);
+    }
+    txt('Hebra retrasada (fragmentos de Okazaki)',X((xa+xb)/2),lt?yg+32:yg-32,15,COL.lagD,true);
+    txt('Fragmentos: '+nF+' · cebadores: '+(nF+1)+' ('+nF+' en la retrasada + 1 en la adelantada)',500,590,15,'#1F2937',true);
+  }
+}
+function r5Check(){
+  var o=[],all=true,nf=parseInt($('r5nf').value,10),np=parseInt($('r5np').value,10),NF=r5NF(),L=r5Lead().toUpperCase();
+  if(R5.sel===null){o.push('<span class="bad">1.</span> Elige la hebra que es molde de la adelantada.');all=false}
+  else if(R5.sel===r5Lead())o.push('<span class="ok">1 ✓</span> Es la hebra <b>'+L+'</b>: su extremo 5′ queda por delante de la horquilla, así que se lee 3′→5′ en el sentido del avance y la polimerasa la copia sin interrupción.');
+  else{o.push('<span class="bad">1 ✗</span> La adelantada se sintetiza en el mismo sentido en que avanza la horquilla: su molde se lee 3′→5′ en ese sentido (su extremo 5′ queda por delante). Revisa los extremos.');all=false}
+  if(R5.sel2===null){o.push('<span class="bad">2.</span> Elige cómo se sintetiza la retrasada.');all=false}
+  else if(R5.sel2===1)o.push('<span class="ok">2 ✓</span> La polimerasa solo copia 5′→3′, y el molde de la retrasada se lee 5′→3′ en el sentido del avance: por eso se sintetiza en sentido contrario, a trozos (fragmentos de Okazaki).');
+  else{o.push('<span class="bad">2 ✗</span> Si la retrasada se sintetizara como avanza la horquilla, la polimerasa tendría que copiar en sentido 3′→5′, y no puede.');all=false}
+  if(isNaN(nf)||isNaN(np)){o.push('<span class="bad">3.</span> Escribe el número de fragmentos y el de cebadores.');all=false}
+  else if(nf===NF&&np===NF+1)o.push('<span class="ok">3 ✓</span> '+R5.L+' / '+R5.F+' = '+NF+' fragmentos; un cebador por fragmento ('+NF+') más uno en la adelantada = '+(NF+1)+'.');
+  else{o.push('<span class="bad">3 ✗</span> Divide la longitud del tramo entre el tamaño del fragmento. Hay un cebador por cada fragmento y uno más en la adelantada.');all=false}
+  R5.ck=(R5.sel===r5Lead());
+  if(all){R5.show=true;o.push('<b>¡Todo correcto!</b> Pulsa «Otro» para un problema nuevo.')}
+  setInfo(o.join('<br>'));
+}
+function r5Down(x,y){ if(R5.show)return; R5.sel=y<320?'a':'b'; R5.ck=false; r5Sync(); }
+$('r5a').onclick=function(){if(R5.show)return;R5.sel='a';R5.ck=false;r5Sync()};
+$('r5b').onclick=function(){if(R5.show)return;R5.sel='b';R5.ck=false;r5Sync()};
+$('r5s0').onclick=function(){R5.sel2=0;r5Sync()};
+$('r5s1').onclick=function(){R5.sel2=1;r5Sync()};
+$('r5ck').onclick=r5Check;
+$('r5sol').onclick=function(){
+  R5.show=true;R5.ck=true;R5.sel=r5Lead();r5Sync();
+  var NF=r5NF();
+  setInfo('<b>Solución:</b> el molde de la adelantada es la hebra <b>'+r5Lead().toUpperCase()+'</b> (su 5′ queda por delante de la horquilla) y el de la retrasada es la otra. La adelantada se sintetiza en el mismo sentido que avanza la horquilla, de forma continua; la retrasada, en sentido contrario y a trozos. <b>'+NF+' fragmentos</b> de Okazaki → <b>'+NF+' cebadores</b> en la retrasada + 1 en la adelantada = <b>'+(NF+1)+'</b>.');
+};
+$('r5nw').onclick=r5New;
+addStation({group:'rep',tab:'5 · Adelantada o retrasada',ready:true,ctl:'c5',draw:r5Draw,update:null,down:r5Down,
+  sub:'Un problema como los de selectividad: ¿cuál es cuál?',
+  caseT:'Pregunta',
+  caseB:'En una horquilla las dos hebras se copian de forma distinta. Dadas las hebras con sus extremos 5′ y 3′ y el sentido de avance de la horquilla, ¿cuál es el molde de la hebra adelantada y cuál el de la retrasada? ¿Cuántos fragmentos y cebadores hacen falta?',
+  legend:[[COL.old,'Cadena molde'],[COL.lead,'Hebra adelantada'],[COL.lag,'Hebra retrasada'],[COL.pri,'Cebador (ARN)'],[COL.hel,'Helicasa']],
+  note:'Regla: la polimerasa solo copia en sentido 5′→3′. El molde de la adelantada es la hebra cuyo extremo 5′ queda por delante de la horquilla.',
+  enter:function(){r5New()}});
+/* ============================================================
+   Estaciones en preparación (mismo simulador, siguientes temas)
+   ============================================================ */
+addStation({group:'tra',tab:'6 · Transcripción',ready:false});
+addStation({group:'tra',tab:'7 · Maduración',ready:false});
+addStation({group:'trd',tab:'8 · Código genético',ready:false});
+addStation({group:'trd',tab:'9 · Traducción',ready:false});
+addStation({group:'trd',tab:'10 · Mutaciones',ready:false});
+
+/* ---------- arranque ---------- */
+build(); resize();
+setTimeout(resize,60);
+go(2);
+requestAnimationFrame(frame);
+window.__go=go; window.__R3=R3; window.__R4=R4; window.__R1=R1; window.__R2=R2; window.__R5=R5;
+</script>
+</body>
+</html>
