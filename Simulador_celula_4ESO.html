@@ -110,6 +110,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#fff;color:var(--texto
 .mtxt .hero{font-size:40px;line-height:1}
 .mtxt .ok{color:var(--ok);font-weight:700}
 .mtxt .no{color:var(--error);font-weight:700}
+.mtxt mark.luca{background:#FFD54F;color:#032B38;font-weight:800;padding:1px 7px;border-radius:6px;box-shadow:0 0 0 2px #F5A800;letter-spacing:.04em}
 .mtxt .cuadro{margin:8px 0;padding:8px 12px;border-radius:10px;background:var(--azul-suave);border-left:4px solid var(--azul)}
 .mtxt table{border-collapse:collapse;margin:8px 0;font-size:15px}
 .mtxt td,.mtxt th{border:1px solid var(--linea);padding:4px 10px;text-align:center}
@@ -635,7 +636,7 @@ const FUNTXT={
   if(esPro())h+='<li>Antes de dividirse copia su único cromosoma circular (pág. 113) y después se divide en dos células iguales (bipartición).</li>';
   else h+='<li>Antes de dividirse copia su ADN. La cromatina se condensa y forma los cromosomas, con dos cromátidas idénticas (pág. 119).</li>'+(S.type==='ani'?'<li>Los centriolos participan en el reparto de los cromosomas durante la división (pág. 117).</li>':'');
   h+='<li>Se forman dos células hijas con la misma información genética.</li></ul>';
-  h+='<div class="cuadro"><b>Ampliación (no está en el libro): la replicación del ADN es semiconservativa.</b> Al copiarse, la doble hélice se abre y cada hebra sirve de molde para fabricar su hebra complementaria. Cada molécula hija tiene así <b>una hebra antigua y una nueva</b>. La copia es muy fiel, y por eso la información genética pasa de célula a célula sin perderse: la información genética del primer ser vivo se ha ido transmitiendo, copia a copia, hasta las células actuales (con pequeños cambios, las mutaciones). Las moléculas físicas se renuevan, pero la información se conserva.</div>';
+  h+='<div class="cuadro"><b>Ampliación (no está en el libro): la replicación del ADN es semiconservativa.</b> Al copiarse, la doble hélice se abre y cada hebra sirve de molde para fabricar su hebra complementaria. Cada molécula hija tiene así <b>una hebra antigua y una nueva</b>. La copia es muy fiel, y por eso la información genética pasa de célula a célula sin perderse: la información genética de los primeros seres vivos se ha ido transmitiendo, copia a copia, hasta las células actuales (con pequeños cambios, las mutaciones). Todos los seres vivos de hoy descendemos de una misma célula antigua, a la que los científicos llaman <mark class="luca">LUCA</mark> (del inglés <i>Last Universal Common Ancestor</i>: «último ancestro común universal»): parte de su información genética sigue en nuestras células. Las moléculas físicas se renuevan, pero la información se conserva.</div>';
   return h},
  vida:()=>'<p>Según el libro (pág. 110), todos los seres vivos están formados por una o más células y la célula es el ser vivo más sencillo y pequeño.</p><p><b>¿Por qué?</b> Porque es la estructura más pequeña que realiza por sí sola las tres funciones vitales: <b>nutrición</b>, <b>relación</b> y <b>reproducción</b> (pág. 111).</p><ul class="pt"><li>Un átomo o una biomolécula no realizan ninguna función vital.</li><li>Un orgánulo (o una estructura de la célula procariota) hace una tarea concreta, pero solo funciona dentro de la célula y junto a los demás.</li><li>La célula completa, con todas sus piezas organizadas, sí se nutre, se relaciona y se reproduce.</li></ul><p>Además, todas las células proceden de otras células preexistentes (pág. 110): la vida pasa de célula en célula.</p>'};
 function openFun(f){const tt={nut:'Nutrición',rel:'Relación',rep:'Reproducción',vida:'¿Por qué la célula es un ser vivo?'}[f];
@@ -660,25 +661,47 @@ const ENDO=['Punto de partida: una célula procariota (con su ADN circular) y, c
  'Más tarde, ciertas bacterias fotosintéticas se asocian de la misma manera, por endosimbiosis, a algunas de estas células (pág. 112).',
  'Esas bacterias acaban siendo cloroplastos (pág. 112): solo están en las células de los organismos fotosintéticos, como las plantas.',
  'Huella de este origen: mitocondrias y cloroplastos tienen doble membrana y material genético propio, y por eso tienen cierta autonomía dentro de la célula (pág. 116). Por eso proceden de procariotas.'];
-let endoTk=0;
+let endoTk=0,endoRun=false;
+function endoBtn(t){const b=$('eplay');if(b)b.textContent=t}
+function endoStop(){endoTk++;endoRun=false;endoBtn(S.endo>=5?'↺ Ver de nuevo':'▶ Ver el proceso')}
 function endoSet(n){S.endo=n;const q=(id,tr,op)=>{const e=$(id);if(e){e.style.transform=tr;e.style.opacity=op}};
- q('eb1',n<1?'translate(90px,62px)':'translate(262px,210px)',n>=2?0:1);
+ q('eb1',n<1?'translate(100px,62px)':'translate(262px,210px)',n>=2?0:1);
  q('em1','translate(262px,210px) scale(.62)',n>=2?1:0);
- q('eb2',n<3?'translate(550px,62px)':'translate(412px,196px)',n>=4?0:1);
+ q('eb2',n<3?'translate(540px,62px)':'translate(412px,196px)',n>=4?0:1);
  q('ec1','translate(412px,196px) scale(.58)',n>=4?1:0);
- q('el1','translate(262px,246px)',n>=2?1:0);q('el2','translate(412px,236px)',n>=4?1:0);
+ q('el1','translate(262px,250px)',n>=2?1:0);q('el2','translate(412px,238px)',n>=4?1:0);
+ const e1=$('eesc'),e2=$('ehue');if(e1)e1.style.opacity=n>=5?0:1;if(e2)e2.style.opacity=n>=5?1:0;
  $('ecap').textContent=(n+1)+'/6 · '+ENDO[n];
  document.querySelectorAll('.etabs [data-e]').forEach(b=>b.classList.toggle('on',+b.dataset.e===n))}
-async function endoPlay(){const tk=++endoTk;for(let n=0;n<6;n++){if(tk!==endoTk||!$('modal').classList.contains('on'))return;endoSet(n);await sleep(n===5?0:3600)}}
-function openEndo(){endoTk++;
- const svg='<svg viewBox="0 0 640 300" class="endo" role="img" aria-label="Origen de las mitocondrias y los cloroplastos por endosimbiosis"><ellipse cx="330" cy="160" rx="210" ry="118" fill="#FFF6DD" stroke="#D9A21B" stroke-width="6"/><g transform="translate(330,140)"><circle r="26" fill="none" stroke="#2C6FBB" stroke-width="4"/><path d="M-14 -4q6-14 14-2t14 2M-12 8q8 10 14 0t12 -2" fill="none" stroke="#2C6FBB" stroke-width="2.6" stroke-linecap="round"/></g><text x="330" y="84" text-anchor="middle" font-family="Arial" font-size="12" font-weight="700" fill="#6b5a1e">célula procariota (ADN circular)</text>'
- +'<g id="eb1" class="mv" style="transform:translate(90px,62px)"><rect x="-38" y="-16" width="76" height="32" rx="16" fill="#F5B7A0" stroke="#C0562B" stroke-width="3"/><text y="4" text-anchor="middle" font-family="Arial" font-size="10.5" font-weight="700" fill="#6b2a10">bacteria aerobia</text></g>'
- +'<g id="eb2" class="mv" style="transform:translate(550px,62px)"><rect x="-44" y="-16" width="88" height="32" rx="16" fill="#BFE5A8" stroke="#2E7D32" stroke-width="3"/><text y="4" text-anchor="middle" font-family="Arial" font-size="10.5" font-weight="700" fill="#1B4D1E">cianobacteria</text></g>'
+async function endoPlay(){
+ if(endoRun){endoStop();return}
+ const tk=++endoTk;endoRun=true;endoBtn('⏸ Parar');
+ for(let n=0;n<6;n++){
+  if(tk!==endoTk||!$('modal').classList.contains('on'))return;
+  if(S.endo!==n)endoSet(n);
+  if(n<5)await sleep(n===0?1500:4300)}
+ if(tk===endoTk){endoRun=false;endoBtn('↺ Ver de nuevo')}}
+function huella(cx,mito){
+ const c=mito?'#C0562B':'#2E7D32',f=mito?'#FBE3D6':'#DFF1D2',ci=mito?'#E07B4F':'#4C9A50',nom=mito?'Mitocondria':'Cloroplasto';
+ let s='<g transform="translate('+cx+',160)"><ellipse rx="105" ry="62" fill="'+f+'" stroke="'+c+'" stroke-width="6"/><ellipse rx="90" ry="48" fill="none" stroke="'+ci+'" stroke-width="3.5"/>';
+ if(mito)s+='<path d="M-45 -40v24M-15 -46v28M15 -46v28M45 -40v24M-45 40v-24M-15 46v-28M15 46v-28M45 40v-24" stroke="'+ci+'" stroke-width="3" fill="none" stroke-linecap="round"/>';
+ else s+=[-58,58].map(x=>[-12,-1,10].map(y=>'<rect x="'+(x-17)+'" y="'+y+'" width="34" height="8" rx="3" fill="#7CC36E" stroke="#2E7D32" stroke-width="1.5"/>').join('')).join('');
+ s+='<circle r="14" fill="#fff" stroke="#2C6FBB" stroke-width="4"/><path d="M-8 -2q4-8 8-1t8 1M-7 5q5 6 7 0t7-1" fill="none" stroke="#2C6FBB" stroke-width="2" stroke-linecap="round"/></g>';
+ s+='<text x="'+cx+'" y="34" text-anchor="middle" font-family="Arial" font-size="19" font-weight="700" fill="'+c+'">'+nom+'</text>';
+ s+='<text x="'+cx+'" y="64" text-anchor="middle" font-family="Arial" font-size="16" font-weight="700" fill="#032B38">doble membrana</text>';
+ s+='<path d="M'+(cx-30)+' 70V101M'+(cx+30)+' 70V115" stroke="#032B38" stroke-width="2" fill="none"/><circle cx="'+(cx-30)+'" cy="101" r="3.5" fill="#032B38"/><circle cx="'+(cx+30)+'" cy="115" r="3.5" fill="#032B38"/>';
+ s+='<path d="M'+cx+' 238V176" stroke="#2C6FBB" stroke-width="2" fill="none"/><circle cx="'+cx+'" cy="176" r="3.5" fill="#2C6FBB"/><text x="'+cx+'" y="256" text-anchor="middle" font-family="Arial" font-size="16" font-weight="700" fill="#2C6FBB">ADN propio (circular)</text>';
+ return s}
+function openEndo(){endoTk++;endoRun=false;
+ const svg='<svg viewBox="0 0 640 330" class="endo" role="img" aria-label="Origen de las mitocondrias y los cloroplastos por endosimbiosis"><g id="eesc" class="mv"><ellipse cx="330" cy="160" rx="210" ry="118" fill="#FFF6DD" stroke="#D9A21B" stroke-width="6"/><g transform="translate(330,150)"><circle r="26" fill="none" stroke="#2C6FBB" stroke-width="4"/><path d="M-14 -4q6-14 14-2t14 2M-12 8q8 10 14 0t12 -2" fill="none" stroke="#2C6FBB" stroke-width="2.6" stroke-linecap="round"/></g><text x="330" y="94" text-anchor="middle" font-family="Arial" font-size="15" font-weight="700" fill="#6b5a1e">célula procariota (ADN circular)</text>'
+ +'<g id="eb1" class="mv" style="transform:translate(100px,62px)"><rect x="-68" y="-19" width="136" height="38" rx="19" fill="#F5B7A0" stroke="#C0562B" stroke-width="3"/><text y="5" text-anchor="middle" font-family="Arial" font-size="15" font-weight="700" fill="#6b2a10">bacteria aerobia</text></g>'
+ +'<g id="eb2" class="mv" style="transform:translate(540px,62px)"><rect x="-62" y="-19" width="124" height="38" rx="19" fill="#BFE5A8" stroke="#2E7D32" stroke-width="3"/><text y="5" text-anchor="middle" font-family="Arial" font-size="15" font-weight="700" fill="#1B4D1E">cianobacteria</text></g>'
  +'<g id="em1" class="mv" style="opacity:0;transform:translate(262px,210px) scale(.62)"><use href="#d-mitocondria"/></g><g id="ec1" class="mv" style="opacity:0;transform:translate(412px,196px) scale(.58)"><use href="#d-cloroplasto"/></g>'
- +'<text id="el1" class="mv" text-anchor="middle" font-family="Arial" font-size="12" font-weight="700" fill="#A04000" style="opacity:0;transform:translate(262px,246px)">mitocondria</text><text id="el2" class="mv" text-anchor="middle" font-family="Arial" font-size="12" font-weight="700" fill="#1E8449" style="opacity:0;transform:translate(412px,236px)">cloroplasto</text></svg>';
- $('mbody').innerHTML='<h3>Origen de las células eucariotas <small>(libro, pág. 112)</small></h3><div class="mcols one"><div class="mtxt">'+svg+'<div class="etabs">'+[0,1,2,3,4,5].map(n=>'<button data-e="'+n+'" aria-label="Paso '+(n+1)+'">'+(n+1)+'</button>').join('')+'<button class="chip big" id="eplay" style="width:auto;border-radius:12px;padding:0 12px;height:34px">▶ Ver el proceso</button></div><p id="ecap" style="min-height:3.2em"></p><div class="nota">Esquema simplificado: los tamaños y las formas no están a escala. Las eucariotas proceden de células procariotas: unas se asociaron a bacterias aerobias por simbiosis y acabaron siendo mitocondrias, y ciertas bacterias fotosintéticas se asociaron por endosimbiosis y acabaron siendo cloroplastos.</div></div></div>';
+ +'<text id="el1" class="mv" text-anchor="middle" font-family="Arial" font-size="16" font-weight="700" fill="#A04000" style="opacity:0;transform:translate(262px,250px)">mitocondria</text><text id="el2" class="mv" text-anchor="middle" font-family="Arial" font-size="16" font-weight="700" fill="#1E8449" style="opacity:0;transform:translate(412px,238px)">cloroplasto</text></g>'
+ +'<g id="ehue" class="mv" style="opacity:0">'+huella(170,true)+huella(470,false)+'<rect x="40" y="280" width="560" height="40" rx="20" fill="#FFF3E0" stroke="#F5A800" stroke-width="3"/><text x="320" y="306" text-anchor="middle" font-family="Arial" font-size="16" font-weight="700" fill="#7a4a00">Huella de su origen bacteriano: doble membrana + ADN propio</text></g></svg>';
+ $('mbody').innerHTML='<h3>Origen de las células eucariotas <small>(libro, pág. 112)</small></h3><div class="mcols one"><div class="mtxt">'+svg+'<div class="etabs">'+[0,1,2,3,4,5].map(n=>'<button data-e="'+n+'" aria-label="Paso '+(n+1)+'">'+(n+1)+'</button>').join('')+'<button class="chip big" id="eplay" style="width:auto;border-radius:12px;padding:0 14px;height:34px">▶ Ver el proceso</button></div><p id="ecap" style="min-height:3.2em"></p><div class="nota">Esquema simplificado: los tamaños y las formas no están a escala. Las eucariotas proceden de células procariotas: unas se asociaron a bacterias aerobias por simbiosis y acabaron siendo mitocondrias, y ciertas bacterias fotosintéticas se asociaron por endosimbiosis y acabaron siendo cloroplastos.</div></div></div>';
  $('modal').classList.add('on');$('mbox').scrollTop=0;
- document.querySelectorAll('.etabs [data-e]').forEach(b=>b.onclick=()=>{endoTk++;endoSet(+b.dataset.e)});$('eplay').onclick=endoPlay;endoSet(0)}
+ document.querySelectorAll('.etabs [data-e]').forEach(b=>b.onclick=()=>{endoStop();endoSet(+b.dataset.e);endoBtn(+b.dataset.e>=5?'↺ Ver de nuevo':'▶ Ver el proceso')});$('eplay').onclick=endoPlay;endoSet(0)}
 function closeModal(){endoTk++;$('modal').classList.remove('on')}
 const modalOpen=()=>$('modal').classList.contains('on');
 $('mx').onclick=closeModal;$('modal').onclick=e=>{if(e.target===$('modal'))closeModal()};
@@ -692,7 +715,7 @@ function step3(){
  const pro=esPro();
  setGuide(pro?'3 · De las biomoléculas a las estructuras de la célula procariota':'3 · De las biomoléculas a los orgánulos',
   pro?'La célula procariota no tiene orgánulos con membrana ni núcleo (pág. 113). Sus estructuras también se construyen con biomoléculas.':'Los orgánulos se construyen combinando biomoléculas (págs. 114-119).',
-  '👆 Pulsa una pieza de abajo: se abre su ficha del libro. Luego pulsa, a la izquierda, las biomoléculas que la forman ('+Object.keys(S.orgDone).length+'/'+ORDER.length+').');chips([]);
+  '👆 Pulsa una pieza de abajo y, a la izquierda, las biomoléculas que la forman: al completarla se abre su ficha del libro ('+Object.keys(S.orgDone).length+'/'+ORDER.length+').');chips([]);
  clearScene();if(!S.org||!ORG[S.org])S.org=GALORD[0];drawOrg();mark()}
 function mark(){for(const id of GALORD){const p=P[id];if(!p)continue;p.rect.setAttribute('stroke',id===S.org?'#015B96':'#C9D6DE');p.rect.setAttribute('stroke-width',id===S.org?3.5:1.6);p.ck.style.display=S.orgDone[id]?'':'none'}}
 function need(id){return [...new Set(ORG[id].h.map(h=>h[0]))]}
@@ -707,7 +730,7 @@ function drawOrg(){const id=S.org,o=ORG[id],nd=need(id),ad=S.added[id]||[];const
   else E('text',{x,y:y+11,'text-anchor':'middle','font-size':34,'font-weight':700,fill:'#9aa8b0'},g,'?')});
  if(ad.length===nd.length&&nd.length)E('text',{x:560,y:452,'text-anchor':'middle','font-size':18,'font-weight':700,fill:'#1D7A3C'},g,'✔ Pieza completa');
  else E('text',{x:560,y:452,'text-anchor':'middle','font-size':15,fill:'#55666F'},g,'Faltan '+(nd.length-ad.length)+' tipo(s) de biomolécula')}
-function selectOrg(id){S.org=id;step3();showOrgInfo();openModal(id)}
+function selectOrg(id){S.org=id;step3();showOrgInfo();if(S.orgDone[id])openModal(id)}
 function showOrgInfo(){const id=S.org,o=ORG[id],nd=need(id),ad=S.added[id]||[];
  if(ad.length<nd.length)detail('<b class="t">'+o.n+':</b> pulsa las biomoléculas de la izquierda que lo forman.'+(ad.length?' Ya tiene: '+ad.map(molTag).join(''):''));
  else detail('<b class="t">✔ '+o.n+' construido.</b> Pulsa la pieza para ver su ficha completa.','ok')}
@@ -755,12 +778,12 @@ function boardBuild(){const g=L.board;g.innerHTML='';BD={};
  defs.forEach((d,i)=>{const o=E('g',{class:'clk',transform:'translate('+BXS[i]+','+BY+')'},g);const inn=E('g',{},o);
   const rect=E('rect',{width:BWD,height:BHT,rx:12,fill:'#fff',stroke:'#C9D6DE','stroke-width':1.8,class:'seg'},inn);
   E('text',{x:10,y:21,'font-size':17},inn,d.ic);
-  E('text',{x:33,y:20,'font-size':14.5,'font-weight':700,fill:'#032B38'},inn,d.t);
+  E('text',{x:33,y:20,'font-size':15.5,'font-weight':700,fill:'#032B38'},inn,d.t);
   const stat=E('text',{x:BWD-10,y:21,'text-anchor':'end','font-size':15,'font-weight':700,fill:'#015B96'},inn,'ⓘ');
   const w=(BWD-20-(d.n-1)*3)/d.n,segs=[];
   for(let s=0;s<d.n;s++)segs.push(E('rect',{x:10+s*(w+3),y:29,width:w,height:8,rx:3,fill:'#E3EAF0',class:'seg'},inn));
-  const t1=E('text',{x:10,y:52,'font-size':11,'font-weight':700,fill:'#032B38'},inn,'');
-  const t2=E('text',{x:10,y:64,'font-size':10.2,fill:'#55666F'},inn,'');
+  const t1=E('text',{x:10,y:51,'font-size':12.5,'font-weight':700,fill:'#032B38'},inn,'');
+  const t2=E('text',{x:10,y:65,'font-size':11.5,fill:'#55666F'},inn,'');
   E('title',{},o,'Pulsa para saber más');
   o.onclick=()=>openModal('fun_'+d.k);
   BD[d.k]={o,inn,rect,stat,segs,t1,t2,ok:false}})}
@@ -771,13 +794,13 @@ function boardUpdate(){if(!BD)boardBuild();const done={};
  FORD.forEach(f=>{const d=BD[f],req=FUN[f].req,miss=req.filter(id=>!have(id)),ok=miss.length===0;done[f]=ok;
   d.segs.forEach((s,i)=>s.setAttribute('fill',have(req[i])?'#2E9E57':'#E3EAF0'));
   d.t1.textContent=ok?'✔ ¡Completa!':(req.length-miss.length)+' de '+req.length+' piezas';
-  d.t2.textContent=ok?'Pulsa para saber más':'Faltan: '+fitList(miss.map(nameOf),19);
+  d.t2.textContent=ok?'Pulsa para saber más':'Faltan: '+fitList(miss.map(nameOf),16);
   d.t1.setAttribute('fill',ok?'#1D7A3C':'#032B38');
   boardPaint(d,ok,miss.length<req.length)});
  const v=BD.vida,ms=FORD.filter(f=>!done[f]),all=ms.length===0,nd=3-ms.length;
  v.segs.forEach((s,i)=>s.setAttribute('fill',done[FORD[i]]?'#2E9E57':'#E3EAF0'));
  v.t1.textContent=all?'✔ ¡Sí, es un ser vivo!':nd+' de 3 funciones';
- v.t2.textContent=all?'Pulsa para saber por qué':'Falta: '+fitList(ms.map(f=>FUN[f].n),19);
+ v.t2.textContent=all?'Pulsa para saber por qué':'Falta: '+fitList(ms.map(f=>FUN[f].n),16);
  v.t1.setAttribute('fill',all?'#1D7A3C':'#032B38');boardPaint(v,all,nd>0)}
 function board(show){const g=L.board;g.style.transition='opacity .5s';g.style.opacity=show?1:0;g.style.pointerEvents=show?'all':'none';if(show)boardUpdate()}
 function syncLayers(){for(const id of ORDER){const p=P[id];if(!p||!p.lay)continue;const placed=!!S.placed[id]&&S.step>=3;const v=placed?(S.removed[id]?.12:1):0;p.lay.style.opacity=v;p.lay.style.pointerEvents=v>.2?'visibleStroke':'none'}}
