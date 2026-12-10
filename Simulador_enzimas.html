@@ -1,0 +1,2276 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de enzimas</title>
+<style>
+  :root{--bg:#F5F7FA;--ink:#1F2937;--mut:#5B6472;--acc:#035A96;--acc2:#E8F1F8;--pur:#8E4DA0;--grn:#15803D;--amb:#B45309}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--ink);font-family:"Segoe UI",Calibri,Arial,sans-serif;overflow:hidden}
+  .app{height:100vh;display:flex;gap:12px;padding:10px 12px}
+  .stage{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;background:#fff;border:2px solid var(--acc);border-radius:16px;padding:4px;overflow:hidden}
+  canvas{display:block;background:#fff;touch-action:none}
+  .side{width:380px;flex:none;display:flex;flex-direction:column;gap:6px;overflow-y:auto;padding:0 2px 4px 0}
+  h1{font-size:20px;margin:0;line-height:1.15;color:var(--acc)}
+  .sub{color:var(--mut);font-size:12px;line-height:1.25}
+  .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+  .tabs button{font-size:11px;padding:4px 2px;line-height:1.15;text-align:center;font-weight:600}
+  button{font:600 13.5px "Segoe UI",Arial;border:2px solid var(--acc);background:#fff;color:var(--acc);border-radius:10px;padding:6px 10px;cursor:pointer}
+  button.on{background:var(--acc);color:#fff}
+  button:hover:not(:disabled):not(.on){background:var(--acc2)}
+  button:disabled{opacity:.35;cursor:default}
+  .ctl{display:none;flex-direction:column;gap:7px}
+  .ctl.show{display:flex}
+  .sec{display:none;flex-direction:column;gap:7px}
+  .sec.show{display:flex}
+  .lab{font-size:11.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin-bottom:-3px}
+  .grid{display:grid;gap:5px}
+  .g3{grid-template-columns:repeat(3,1fr)} .g2{grid-template-columns:repeat(2,1fr)} .g4{grid-template-columns:repeat(4,1fr)}
+  .grid button{text-align:center;padding:4px 3px;font-size:12.5px;line-height:1.15}
+  .row{display:flex;gap:8px;align-items:center}
+  input[type=range]{flex:1;min-width:0;accent-color:var(--acc);height:24px;margin:0}
+  .val{min-width:58px;text-align:right;font-weight:700;font-size:13.5px}
+  .chips{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+  .chips.c4{grid-template-columns:repeat(4,1fr)}
+  .chip{font-size:10.5px;line-height:1.15;text-align:center;padding:4px 2px;border-radius:8px;background:#E5E9EF;color:#6B7280;font-weight:600}
+  .chip.on{background:var(--acc);color:#fff}
+  .info{background:var(--acc2);border-radius:12px;padding:8px 11px;font-size:13.5px;line-height:1.35}
+  .info b{color:var(--acc)}
+  .tag{display:inline-block;border-radius:6px;padding:0 7px;font-weight:700;color:#fff;margin-right:3px}
+  .tag.t1{background:#15803D}.tag.t2{background:#B45309}.tag.t3{background:#B91C1C}
+  .kmw{display:none;background:#FEF3C7;border:2px solid #F59E0B;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:600;color:#7C2D12;line-height:1.3}
+  .kmw.show{display:block}
+  .eq{background:#fff;border:1.5px solid #B8D2E6;border-radius:10px;padding:6px 10px;font-size:14px;font-weight:600;text-align:center}
+  .note{font-size:11.5px;color:var(--mut);line-height:1.35}
+  .leg{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:12px;font-weight:600}
+  .leg span{display:flex;align-items:center;gap:5px}
+  .leg i{width:13px;height:13px;border-radius:4px;display:inline-block}
+  @media (max-width:1150px){.side{width:345px}}
+  @media (max-width:860px){
+    body{overflow:auto} .app{height:auto;flex-direction:column}
+    .stage{aspect-ratio:1000/640;flex:none} .side{width:100%;overflow:visible}
+  }
+  .stage{position:relative}
+  .pop{display:none;position:absolute;inset:0;background:rgba(15,23,42,.40);z-index:5;align-items:center;justify-content:center;padding:10px}
+  .pop.show{display:flex}
+  .pcard{background:#fff;border:2px solid var(--acc);border-radius:16px;width:min(640px,97%);max-height:98%;overflow:auto;padding:12px 16px 14px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+  .ph{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  .ph b{flex:1;font-size:clamp(17px,1.7vw,23px);color:var(--acc)}
+  .ph button{padding:0 12px;font-size:22px;line-height:1.3}
+  #popcv{width:100%;height:auto;border-radius:10px;border:1.5px solid #C7D2DE;display:block;margin-bottom:6px}
+  .pr{display:flex;gap:12px;margin:7px 0;font-size:clamp(14px,1.4vw,19px);line-height:1.35}
+  .pr b{flex:none;width:27%}
+  .pk0{color:#035A96}.pk1{color:#15803D}.pk2{color:#B45309}.pk3{color:#7C3AED}
+  .pf{display:flex;gap:8px;margin-top:8px}.pf button{flex:1}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage" id="stage"><canvas id="cv"></canvas>
+    <div class="pop" id="pop"><div class="pcard">
+      <div class="ph"><b id="popt"></b><button id="popx" aria-label="Cerrar">×</button></div>
+      <canvas id="popcv" width="1040" height="400"></canvas>
+      <div id="popb"></div>
+      <div class="pf"><button id="popg" style="display:none"></button><button id="popc">Cerrar</button></div>
+    </div></div>
+  </div>
+  <div class="side">
+    <div>
+      <h1>Simulador de enzimas</h1>
+      <div class="sub">Estaciones en orden: cada una trabaja un apartado de la teoría.</div>
+    </div>
+    <div class="tabs" id="tabs"></div>
+
+    <!-- 1 · CENTRO ACTIVO -->
+    <div class="ctl" id="c1">
+      <div class="lab">Qué quieres ver</div>
+      <div class="grid g3"><button id="s1v0">Dentro del centro activo</button><button id="s1v1">Reconocimiento</button><button id="s1v2">Temperatura y pH</button></div>
+      <div class="sec" id="s1b">
+        <div class="lab">Fase de la reacción</div>
+        <div class="row"><input type="range" id="s1bsl" min="0" max="1000" value="360"></div>
+        <div class="row"><button id="s1bre" style="flex:1">Volver a la vista inicial</button></div>
+      </div>
+      <div class="sec" id="s1a">
+        <div class="lab">Enzima</div>
+        <div class="grid g3" id="s1enz"></div>
+        <div class="lab">Modelo de unión</div>
+        <div class="grid g2"><button id="s1m0">Llave-cerradura</button><button id="s1m1">Acoplamiento inducido</button></div>
+      </div>
+      <div class="sec" id="s1c">
+        <div class="lab">Factor</div>
+        <div class="grid g2"><button id="s1cf0">Temperatura</button><button id="s1cf1">pH</button></div>
+        <div class="lab" id="s1cl">Temperatura</div>
+        <div class="row"><input type="range" id="s1cs" min="0" max="100" value="37"><b class="val" id="s1csv">37 °C</b></div>
+        <div class="grid g4"><button id="s1cp0">Frío</button><button id="s1cp1">Óptima</button><button id="s1cp2">Calor</button><button id="s1cp3">Hielo</button></div>
+        <div class="row"><button id="s1cre" style="flex:1">Volver a la vista inicial</button></div>
+      </div>
+    </div>
+
+    <!-- 2 · ENERGÍA DE ACTIVACIÓN -->
+    <div class="ctl" id="c2">
+      <div class="lab">Qué quieres ver</div>
+      <div class="grid g3"><button id="s2m0">Barrera y estado de transición</button><button id="s2m1">Efecto de la temperatura</button><button id="s2m2">Efecto del pH</button></div>
+      <div class="sec" id="s2a">
+        <div class="lab">Avance (los dos medios a la vez)</div>
+        <div class="row"><input type="range" id="s2sl" min="0" max="1000" value="0"><button id="s2pl">▶</button></div>
+      </div>
+      <div class="sec" id="s2b">
+        <div class="lab">Tipo de enzima</div>
+        <div class="grid g2"><button id="s2te0">De mamífero</button><button id="s2te1">De bacteria termófila</button></div>
+        <div class="lab">Temperatura</div>
+        <div class="row"><input type="range" id="s2t" min="-20" max="100" value="37"><b class="val" id="s2tv">37 °C</b></div>
+      </div>
+      <div class="sec" id="s2c">
+        <div class="lab">Tipo de enzima</div>
+        <div class="grid g3"><button id="s2pe0">Medio ácido</button><button id="s2pe1">Medio neutro</button><button id="s2pe2">Medio básico</button></div>
+        <div class="lab">pH del medio</div>
+        <div class="row"><input type="range" id="s2p" min="0" max="140" value="70"><b class="val" id="s2pv">7,0</b></div>
+      </div>
+    </div>
+
+    <!-- 3 · CINÉTICA -->
+    <div class="ctl" id="c3">
+      <div class="lab">Qué quieres ver</div>
+      <div class="grid g2"><button id="s3v0">[S] y cantidad de enzima</button><button id="s3v1">Comparar dos enzimas</button></div>
+      <div class="sec" id="s3a">
+        <div class="lab">Cantidad de enzima</div>
+        <div class="grid g3"><button id="s3n0">Poca</button><button id="s3n1">Media</button><button id="s3n2">Mucha</button></div>
+        <div class="lab">Afinidad de la enzima por el sustrato</div>
+        <div class="grid g2"><button id="s3k0">Mucha afinidad (Km baja)</button><button id="s3k1">Poca afinidad (Km alta)</button></div>
+      </div>
+      <div class="lab">Concentración de sustrato [S]</div>
+      <div class="row"><input type="range" id="s3s" min="0" max="100" value="12"><b class="val" id="s3sv">12</b></div>
+      <div class="sec" id="s3c"><div class="row"><button id="s3km" style="flex:1">Poner [S] = Km</button></div></div>
+      <div class="sec" id="s3d"><div class="grid g2"><button id="s3km1">[S] = Km de la enzima 1</button><button id="s3km2">[S] = Km de la enzima 2</button></div></div>
+      <div class="kmw" id="s3kmw"></div>
+      <div class="row"><button id="s3rs" style="flex:1">Reiniciar contador</button></div>
+    </div>
+
+    <!-- 5 · INHIBIDORES -->
+    <div class="ctl" id="c5">
+      <div class="lab">Tipo de inhibidor en la mezcla</div>
+      <div class="grid g2"><button id="s5t0">Ninguno</button><button id="s5t1">Competitivo</button><button id="s5t2">No competitivo</button><button id="s5t3">Irreversible</button></div>
+      <div class="lab">Curvas que se muestran en la gráfica</div>
+      <div class="grid g3"><button id="s5c1">Competitivo</button><button id="s5c2">No competitivo</button><button id="s5c3">Irreversible</button></div>
+      <div class="note">La curva «sin inhibidor» se muestra siempre, como referencia.</div>
+      <div class="lab">Concentración de sustrato [S]</div>
+      <div class="row"><input type="range" id="s5s" min="0" max="100" value="30"><b class="val" id="s5sv">30</b></div>
+      <div class="lab">Concentración de inhibidor [I]</div>
+      <div class="row"><input type="range" id="s5i" min="0" max="100" value="50"><b class="val" id="s5iv">50</b></div>
+      <div class="grid g2"><button id="s5mx">Añadir mucho sustrato</button><button id="s5wash">Retirar el inhibidor</button></div>
+      <div class="row"><button id="s5rs" style="flex:1">Reiniciar enzimas</button></div>
+    </div>
+
+    <!-- 6 · COFACTORES -->
+    <div class="ctl" id="c6">
+      <div class="lab">Qué hay junto a la enzima</div>
+      <div class="grid g3"><button id="s6c0">Nada</button><button id="s6c1">Ion metálico</button><button id="s6c2">Coenzima</button></div>
+      <div class="lab" id="s6vl">Vitamina del grupo B en la dieta</div>
+      <div class="grid g2"><button id="s6v1">Con vitamina</button><button id="s6v0">Sin vitamina (déficit)</button></div>
+      <div class="row"><input type="range" id="s6sl" min="0" max="1000" value="0"><button id="s6pl">▶</button></div>
+    </div>
+
+    <!-- 7 · ALOSTERISMO -->
+    <div class="ctl" id="c7">
+      <div class="lab">Qué quieres ver</div>
+      <div class="grid g2"><button id="s7v0">Efector y forma</button><button id="s7v1">Frente al competitivo</button></div>
+      <div class="sec" id="s7a">
+        <div class="lab">Efector (se une fuera del centro activo)</div>
+        <div class="grid g3"><button id="s7e0">Ninguno</button><button id="s7e1">Activador</button><button id="s7e2">Inhibidor</button></div>
+        <div class="lab">Cantidad de efector en la célula</div>
+        <div class="row"><input type="range" id="s7c" min="0" max="100" value="60"><b class="val" id="s7cv">60</b></div>
+      </div>
+      <div class="sec" id="s7b">
+        <div class="lab">Inhibidor</div>
+        <div class="grid g2"><button id="s7k0">Competitivo</button><button id="s7k1">Alostérico</button></div>
+      </div>
+    </div>
+
+    <div class="info" id="info"></div>
+    <div class="eq" id="eq" style="display:none"></div>
+    <div class="leg" id="leg"></div>
+    <div class="row"><button id="vre" style="flex:1;font-size:12px;padding:3px 8px">Volver a la vista inicial (giro del modelo)</button></div>
+    <div class="note" id="note"></div>
+  </div>
+</div>
+
+<script>
+
+"use strict";
+function $(id){return document.getElementById(id)}
+var W=1000,H=640;
+var cv=$('cv'),ctx=cv.getContext('2d'),stage=$('stage');
+var scale=1;
+function resize(){
+  var aw=stage.clientWidth-8,ah=stage.clientHeight-8; if(aw<50||ah<50)return;
+  scale=Math.min(aw/W,ah/H); var d=window.devicePixelRatio||1;
+  cv.style.width=Math.round(W*scale)+'px'; cv.style.height=Math.round(H*scale)+'px';
+  cv.width=Math.round(W*scale*d); cv.height=Math.round(H*scale*d);
+}
+window.addEventListener('resize',resize);
+
+/* ---------- utilidades ---------- */
+function cl(t){return t<0?0:t>1?1:t}
+function sm(t){t=cl(t);return t*t*(3-2*t)}
+function lerp(a,b,t){return a+(b-a)*t}
+function seg(t,a,b){return cl((t-a)/(b-a))}
+function rnd(a,b){return a+Math.random()*(b-a)}
+function mixc(a,b,t){var A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16);return 'rgb('+Math.round(lerp(A>>16,B>>16,t))+','+Math.round(lerp((A>>8)&255,(B>>8)&255,t))+','+Math.round(lerp(A&255,B&255,t))+')'}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function txt(s,x,y,size,col,bold,al,rot){
+  ctx.save(); ctx.translate(x,y); if(rot)ctx.rotate(rot);
+  ctx.font=(bold?'700 ':'400 ')+size+'px "Segoe UI",Arial,sans-serif'; ctx.fillStyle=col; ctx.textAlign=al||'center'; ctx.textBaseline='middle';
+  ctx.fillText(s,0,0); ctx.restore();
+}
+function arrow(x1,y1,x2,y2,col,w){
+  ctx.save(); ctx.strokeStyle=col; ctx.fillStyle=col; ctx.lineWidth=w||2.5; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  var a=Math.atan2(y2-y1,x2-x1); ctx.beginPath(); ctx.moveTo(x2,y2); ctx.lineTo(x2-11*Math.cos(a-.4),y2-11*Math.sin(a-.4)); ctx.lineTo(x2-11*Math.cos(a+.4),y2-11*Math.sin(a+.4)); ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function dbl(x1,y1,x2,y2,col){arrow(x1,y1,x2,y2,col,2.5);arrow(x2,y2,x1,y1,col,2.5)}
+function dline(x1,y1,x2,y2,col,w,dash){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=w||2;if(dash)ctx.setLineDash(dash);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.restore()}
+function circ(x,y,r,fill,stroke,lw){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||2;ctx.stroke()}}
+function atom(x,y,r,fill,label,alpha,tc){ctx.save();ctx.globalAlpha=alpha===undefined?1:alpha;circ(x,y,r,fill,'#243B55',2.5);if(label)txt(label,x,y+1,r*0.95,tc||'#10253F',true);ctx.restore()}
+function hexP(x,y,r,rot){ctx.beginPath();for(var i=0;i<6;i++){var a=Math.PI/3*i+Math.PI/6+(rot||0);ctx.lineTo(x+r*Math.cos(a),y+r*Math.sin(a))}ctx.closePath()}
+function redX(x,y,s,a){ctx.save();ctx.globalAlpha=a;ctx.strokeStyle='#DC2626';ctx.lineWidth=Math.max(4,s*0.35);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x-s,y-s);ctx.lineTo(x+s,y+s);ctx.moveTo(x-s,y+s);ctx.lineTo(x+s,y-s);ctx.stroke();ctx.restore()}
+function pill(x,y,s,col,tc){ctx.font='700 15px "Segoe UI",Arial';var w=ctx.measureText(s).width+18;ctx.fillStyle=col||'#4CC02F';rr(x-w/2,y-13,w,26,13);ctx.fill();ctx.strokeStyle=col?'#8A4F00':'#1F7A12';ctx.lineWidth=2;ctx.stroke();txt(s,x,y+1,15,tc||'#0F3D08',true)}
+function frame0(x,y,w,h,title){ctx.save();ctx.strokeStyle='#C7D2DE';ctx.lineWidth=2;rr(x,y,w,h,12);ctx.stroke();ctx.restore();if(title)txt(title,x+w/2,y-12,15,'#5B6472',true)}
+
+var infoLast='';
+function setInfo(h){if(h!==infoLast){$('info').innerHTML=h;infoLast=h}}
+function setEq(h){var e=$('eq');if(h){e.style.display='block';if(e.innerHTML!==h)e.innerHTML=h}else e.style.display='none'}
+function sel(ids,cur){ids.forEach(function(id,j){var b=$(id);if(b)b.className=(j===cur?'on':'')})}
+
+/* ---------- perfiles de centro activo / sustrato ---------- */
+var GX=[];for(var gx=-60;gx<=60;gx+=2)GX.push(gx);
+function prof(p){return GX.map(function(x){for(var i=0;i<p.length-1;i++){var a=p[i],b=p[i+1];if(x>=a[0]&&x<=b[0])return b[0]===a[0]?a[1]:a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]);}return 0;});}
+var PR=[
+  prof([[-60,0],[-36,0],[-16,46],[16,46],[36,0],[60,0]]),
+  GX.map(function(x){return Math.abs(x)<=40?46*Math.sqrt(1-(x/40)*(x/40)):0}),
+  prof([[-60,0],[-32,0],[-30,42],[30,42],[32,0],[60,0]]),
+  prof([[-60,0],[-26,0],[-24,22],[8,22],[10,50],[34,50],[36,0],[60,0]])
+];
+var NEUTRAL=GX.map(function(x){return Math.abs(x)<=48?22*(1-Math.pow(x/48,2)):0});
+
+function enzPath(d){
+  ctx.beginPath();ctx.moveTo(-150,60);ctx.bezierCurveTo(-150,22,-138,0,-100,0);ctx.lineTo(-60,0);
+  for(var i=0;i<GX.length;i++)ctx.lineTo(GX[i],d[i]);
+  ctx.lineTo(100,0);ctx.bezierCurveTo(138,0,150,22,150,60);ctx.bezierCurveTo(150,160,90,205,0,205);ctx.bezierCurveTo(-90,205,-150,160,-150,60);ctx.closePath();
+}
+/* enzima: origen en el centro del centro activo, a nivel de la superficie */
+function drawEnzyme(x,y,s,rot,profIdx,k,glow,c1,c2,edge){
+  ctx.save();ctx.translate(x,y);ctx.rotate(rot||0);ctx.scale(s,s);
+  var d=PR[profIdx].map(function(v,i){return lerp(v,NEUTRAL[i],k)});
+  if(glow>0){ctx.shadowColor='rgba(255,196,0,'+(0.9*glow)+')';ctx.shadowBlur=45*glow;}
+  var g=ctx.createLinearGradient(0,0,0,205);g.addColorStop(0,c1||'#CDE9FB');g.addColorStop(1,c2||'#74BDEF');
+  enzPath(d);ctx.fillStyle=g;ctx.fill();ctx.shadowBlur=0;
+  ctx.lineWidth=5/s;ctx.strokeStyle=edge||'#12418C';ctx.lineJoin='round';ctx.stroke();
+  ctx.restore();
+}
+/* sustrato (ficha): origen en el centro del hueco, parte inferior = perfil */
+var TCOL={p:['#C58BD1','#8E4DA0','#5B2A6B'],g:['#8EE06F','#3FA02A','#1F7A12'],o:['#FBC15A','#E8920B','#8A4F00']};
+function tilePath(p){ctx.beginPath();ctx.moveTo(-60,-50);ctx.lineTo(60,-50);for(var i=GX.length-1;i>=0;i--)ctx.lineTo(GX[i],PR[p][i]);ctx.closePath();}
+function drawTile(x,y,s,p,label,alpha,half,col){
+  var c=TCOL[col===true?'g':(col||'p')];
+  ctx.save();ctx.globalAlpha=alpha===undefined?1:alpha;ctx.translate(x,y);ctx.scale(s,s);
+  if(half){ctx.beginPath();if(half<0)ctx.rect(-80,-80,80,200);else ctx.rect(0,-80,80,200);ctx.clip();}
+  tilePath(p);var g=ctx.createLinearGradient(0,-50,0,50);g.addColorStop(0,c[0]);g.addColorStop(1,c[1]);
+  ctx.fillStyle=g;ctx.fill();ctx.lineWidth=4/s;ctx.strokeStyle=c[2];ctx.lineJoin='round';ctx.stroke();
+  ctx.restore();
+}
+function tileLabel(x,y,s,label,alpha,col){ctx.save();ctx.globalAlpha=alpha===undefined?1:alpha;txt(label,x,y,15*s+3,col||'#fff',true);ctx.restore();}
+
+/* ---------- rango de actividad frente a temperatura y pH (comparten estaciones 2 y 4) ---------- */
+function nT(T,e){var td=e?80:43,w=e?2.4:2;return 1/(1+Math.exp((T-td)/w))}           /* fracción de enzima nativa */
+function rT(T){return Math.exp(-14*(310.15/(T+273.15)-1))}                            /* velocidad intrínseca (más T, más choques) */
+var AT_MAX=[0,0];(function(){for(var e=0;e<2;e++)for(var T=0;T<=100;T+=0.5){var a=rT(T)*nT(T,e);if(a>AT_MAX[e])AT_MAX[e]=a}})();
+function aT(T,e){return T<0?0:rT(T)*nT(T,e)/AT_MAX[e]}                          /* por debajo de 0 °C el agua se congela: sin movimiento no hay reacción (la enzima sigue intacta) */
+function hielo(T){return T<0}
+var PHO=[2,7,9];
+function nP(p,o){return 1/(1+Math.exp((Math.abs(p-o)-1.6)/0.45))}              /* encaje del sustrato (cargas del centro activo) */
+function nPd(p,o){return 1/(1+Math.exp((Math.abs(p-o)-2.8)/0.45))}             /* fracción de enzima nativa (solo se desnaturaliza con pH muy alejado) */
+function aP(p,e){return nP(p,PHO[e])}
+/* altura relativa de la barrera (0 = Ea baja con enzima, 1 = Ea de la reacción sin enzima) */
+function gT(T,e){return 1-nT(T,e)}                                               /* el frío NO sube la Ea: solo la desnaturalización */
+function gP(p,e){var o=PHO[e];return Math.min(1,0.45*(1-nP(p,o))+0.55*(1-nPd(p,o)))}
+/* leyenda dinámica */
+var LEGC={enz:['#74BDEF','Enzima'],sub:['#A863B8','Sustrato'],pro:['#4CC02F','Producto'],ora:['#F59E0B','Inhibidor / efector / cofactor']};
+function setLeg(a){var h='';a.forEach(function(x){var it=typeof x==='string'?LEGC[x]:x;h+='<span><i style="background:'+it[0]+'"></i>'+it[1]+'</span>'});if($('leg').innerHTML!==h)$('leg').innerHTML=h}
+
+
+/* ============================================================
+   Mini-motor 3D: perspectiva propia sobre el canvas 2D (sin librerías, sin internet)
+   ============================================================ */
+var V3={yaw:0.45,pitch:1.02,Y0:0.45,P0:1.02,drag:null,tw:null,tt:0};
+function h2r(h){var n=parseInt(h.slice(1),16);return [n>>16,(n>>8)&255,n&255]}
+function mixR(a,b,t){return [Math.round(a[0]+(b[0]-a[0])*t),Math.round(a[1]+(b[1]-a[1])*t),Math.round(a[2]+(b[2]-a[2])*t)]}
+function cssR(c){return 'rgb('+c[0]+','+c[1]+','+c[2]+')'}
+function quantR(c){return [Math.min(255,Math.round(c[0]/8)*8),Math.min(255,Math.round(c[1]/8)*8),Math.min(255,Math.round(c[2]/8)*8)]}
+var SPR={};
+function sprite(c){
+  c=quantR(c);var k=c.join(',');if(SPR[k])return SPR[k];
+  var cn=document.createElement('canvas');cn.width=cn.height=96;var g=cn.getContext('2d');
+  var grd=g.createRadialGradient(36,32,3,50,50,46);
+  grd.addColorStop(0,cssR(mixR(c,[255,255,255],0.62)));grd.addColorStop(0.5,cssR(c));grd.addColorStop(1,cssR(mixR(c,[15,25,45],0.42)));
+  g.beginPath();g.arc(48,48,44,0,Math.PI*2);g.fillStyle=grd;g.fill();
+  g.lineWidth=2.5;g.strokeStyle=cssR(mixR(c,[10,20,40],0.6));g.stroke();
+  SPR[k]=cn;return cn;
+}
+function rot3(p){
+  var cy=Math.cos(V3.yaw),sy=Math.sin(V3.yaw),cp=Math.cos(V3.pitch),sp=Math.sin(V3.pitch);
+  var x=p[0]*cy+p[2]*sy,z=-p[0]*sy+p[2]*cy;
+  var y=p[1]*cp-z*sp;z=p[1]*sp+z*cp;
+  return [x,y,z];
+}
+var CAM={cx:500,cy:380,s:1.0};
+function pr3(p){var q=rot3(p),f=900/(900-q[2]);return {x:CAM.cx+q[0]*f*CAM.s,y:CAM.cy-q[1]*f*CAM.s,z:q[2],f:f*CAM.s}}
+var Q3=[];
+function q3s(p,r,c,a){Q3.push({k:0,p:p,r:r,c:c,a:a===undefined?1:a})}
+function q3b(p1,p2,w,col,dash,a){Q3.push({k:1,p:p1,p2:p2,w:w,col:col,dash:dash,a:a===undefined?1:a})}
+function q3flush(){
+  var i,it,a,b,s;
+  for(i=0;i<Q3.length;i++){it=Q3[i];a=pr3(it.p);it.A=a;if(it.k===1){b=pr3(it.p2);it.B=b;it.z=(a.z+b.z)/2+0.5}else it.z=a.z}
+  Q3.sort(function(u,v){return u.z-v.z});
+  for(i=0;i<Q3.length;i++){
+    it=Q3[i];if(it.a<=0.01)continue;
+    ctx.save();ctx.globalAlpha=it.a;
+    if(it.k===0){s=it.r*it.A.f*1.09;ctx.drawImage(sprite(it.c),it.A.x-s,it.A.y-s,2*s,2*s)}
+    else{ctx.strokeStyle=it.col;ctx.lineWidth=it.w*(it.A.f+it.B.f)/2;ctx.lineCap='round';if(it.dash)ctx.setLineDash(it.dash);ctx.beginPath();ctx.moveTo(it.A.x,it.A.y);ctx.lineTo(it.B.x,it.B.y);ctx.stroke()}
+    ctx.restore();
+  }
+  Q3.length=0;
+}
+function rng(seed){return function(){seed=(seed*16807)%2147483647;return (seed-1)/2147483646}}
+function dist3(a,b){return Math.sqrt((a[0]-b[0])*(a[0]-b[0])+(a[1]-b[1])*(a[1]-b[1])+(a[2]-b[2])*(a[2]-b[2]))}
+function fib3(n,R){var o=[],i;for(i=0;i<n;i++){var y=1-2*(i+0.5)/n,rd=Math.sqrt(1-y*y),th=i*2.399963;o.push([Math.cos(th)*rd*R,y*R,Math.sin(th)*rd*R,Math.cos(th)*rd,y,Math.sin(th)*rd])}return o}
+
+/* ---------- modelo genérico de enzima: cuerpo de esferas con un hueco (centro activo) ----------
+   Tres enzimas con huecos de distinta forma (A redondo, B alargado, C ancho con muesca).
+   Cada hueco es la unión de esferas «vaciadas»; los aminoácidos de la pared se colocan sobre ellas. */
+var EZS=[null,null,null],EZ=null;
+var ROLEC={plus:'#2563EB',minus:'#DC2626',polar:'#06B6D4',apol:'#FACC15',cat:'#14B8A6',n:'#CFE3F5'};
+var CARVE=[
+  [{c:[0,128,0],r:68}],
+  [{c:[-44,128,0],r:30},{c:[-15,128,0],r:30},{c:[15,128,0],r:30},{c:[44,128,0],r:30}],
+  [{c:[-24,132,0],r:48},{c:[30,126,0],r:44},{c:[58,96,0],r:24}]
+];
+var S0K=[[0,90,0],[0,116,0],[0,100,0]];                     /* centro del sustrato cuando está unido */
+var EEND=[17,34,22];                                         /* distancia del extremo del sustrato al centro */
+var ESIGN=[['minus','plus'],['plus','minus'],['minus','minus']];   /* cargas de la pared izquierda / derecha del hueco */
+function ezBuild(k){
+  var rg=rng(23+k*7),cs=CARVE[k],Z={kind:k,body:[],wall:[],P:[0,128,0],S0:S0K[k].slice(),bonds:[],cats:[]};
+  function inC(q,m,skip){for(var i=0;i<cs.length;i++){if(i===skip)continue;if(dist3(q,cs[i].c)<cs[i].r+m)return true}return false}
+  function add(q,r){Z.body.push({b:[q[0],q[1],q[2]],r:r,ph:[rg()*6.28,rg()*6.28,rg()*6.28],d:[q[3],q[4],q[5]],j:[rg()-0.5,rg()-0.5,rg()-0.5]})}
+  fib3(170,130).forEach(function(q){if(!inC(q,26,-1))add(q,26)});
+  fib3(80,92).forEach(function(q){if(!inC(q,20,-1))add(q,25)});
+  add([0,0,0,0,0,0],62);Z.body[Z.body.length-1].core=true;
+  cs.forEach(function(c,ci){
+    var n=Math.max(14,Math.round(52*Math.pow(c.r/68,2)));
+    fib3(n,c.r).forEach(function(q){
+      if(q[4]>=0.1||q[4]<=-0.95)return;
+      var p=[c.c[0]+q[0],c.c[1]+q[1],c.c[2]+q[2]];
+      if(inC(p,-3,ci))return;
+      Z.wall.push({b:p,r:15,role:'n',ph:[rg()*6.28,rg()*6.28,rg()*6.28],d:[q[3],q[4],q[5]],j:[rg()-0.5,rg()-0.5,rg()-0.5]});
+    });
+  });
+  /* aminoácidos funcionales: a la izquierda y derecha del sustrato, con cargas complementarias a las suyas */
+  var S0=Z.S0,e=EEND[k],used={};
+  function pick(t,side,role){
+    var best=-1,bd=1e9;
+    Z.wall.forEach(function(q,i){if(used[i])return;if(side<0&&q.b[0]>S0[0]+4)return;if(side>0&&q.b[0]<S0[0]-4)return;var d=dist3(q.b,t);if(d<bd){bd=d;best=i}});
+    if(best>=0){used[best]=1;Z.wall[best].role=role}
+    return best;
+  }
+  var Lt=[S0[0]-e,S0[1],S0[2]],Rt=[S0[0]+e,S0[1],S0[2]],sg=ESIGN[k];
+  var pk=[[pick(Lt,-1,sg[0]),0],[pick(Lt,-1,sg[0]),0],[pick(Lt,-1,'polar'),0],[pick(Rt,1,sg[1]),1],[pick(Rt,1,sg[1]),1],[pick(Rt,1,'apol'),1]];
+  Z.bonds=pk.filter(function(x){return x[0]>=0}).map(function(x){return {i:x[0],at:x[1]}});
+  var Ct=[S0[0],S0[1]-34,S0[2]];
+  var c1=pick(Ct,0,'cat'),c2=pick(Ct,0,'cat');
+  Z.cats=[c1,c2].filter(function(i){return i>=0});
+  return Z;
+}
+function ezUse(k){if(!EZS[k])EZS[k]=ezBuild(k);EZ=EZS[k];return EZ}
+/* posición de una esfera con vibración y desplegado */
+function ezPos(q,cond,tt,isWall){
+  var a=cond.amp,u=cond.unf,x=q.b[0],y=q.b[1],z=q.b[2];
+  x+=a*Math.sin(tt*1.3+q.ph[0]);y+=a*Math.sin(tt*1.1+q.ph[1]);z+=a*Math.sin(tt*1.7+q.ph[2]);
+  if(u>0.001){
+    var m=u*(isWall?62:38);
+    x+=(q.d[0]*0.8+q.j[0]*1.6)*m;y+=(q.d[1]*0.8+q.j[1]*1.6)*m;z+=(q.d[2]*0.8+q.j[2]*1.6)*m;
+    if(isWall){y+=u*30}
+  }
+  if(isWall&&cond.adj>0){x+=(EZ.S0[0]-x)*0.16*cond.adj;y+=(EZ.S0[1]-y)*0.16*cond.adj;z+=(EZ.S0[2]-z)*0.16*cond.adj}
+  return [x,y,z];
+}
+var BODYC=h2r('#BFD9F0'),BROWN=h2r('#D6C4AA');
+/* dibuja cuerpo y paredes de la enzima activa; devuelve las posiciones de la pared */
+function ezDraw(cond){
+  var tt=V3.tt,bc=mixR(BODYC,BROWN,Math.min(1,cond.unf*1.2)),wp=[];
+  EZ.body.forEach(function(q){if(q.core)q3s(q.b,q.r,bc,1-0.95*Math.min(1,cond.unf*1.4));else q3s(ezPos(q,cond,tt,false),q.r,bc)});
+  EZ.wall.forEach(function(q){
+    var pos=ezPos(q,cond,tt,true),c=h2r(ROLEC[q.role]);wp.push(pos);
+    if(q.role==='n')c=mixR(BODYC,BROWN,Math.min(1,cond.unf*1.2));
+    else if(q.role==='plus'||q.role==='minus')c=mixR(c,[222,226,232],cond.chg);
+    q3s(pos,q.r,c);
+  });
+  return wp;
+}
+/* escena del ciclo con la enzima A: t = fase (0..1), cond = condiciones */
+function s1Scene(t,cond,mode){
+  ezUse(0);
+  var tt=V3.tt,wp=ezDraw(cond);
+  var S0=EZ.S0,A,B,sep=34,ca=h2r('#A863B8'),cb=h2r('#8E4DA0'),cg=h2r('#4CC02F'),tsGlow=0;
+  var cx,cy,cz,ang=0;
+  if(mode==='free'||mode==='bounce'){
+    var u=(mode==='free')?t:(t<0.5?t*2:2-t*2),e=sm(u);
+    cx=lerp(S0[0]-40,S0[0],0);cy=lerp(S0[1]+150,S0[1]+62,e);cz=lerp(60,0,e);
+    if(mode==='bounce'){cy=S0[1]+70+120*(1-e)*(1-e)}
+    ang=lerp(1.2,0.15,e);
+    A=[cx-17*Math.cos(ang),cy-17*Math.sin(ang),cz];B=[cx+17*Math.cos(ang),cy+17*Math.sin(ang),cz];
+    q3b(A,B,9,'#3B2A4A');q3s(A,16,ca);q3s(B,16,cb);
+    return {wp:wp,A:A,B:B,bond:0,ts:0,tens:0,brk:0,stage:mode==='bounce'?1:0,show:false};
+  }
+  /* ciclo normal: 0-.22 entrada | .22-.42 enlaces | .42-.54 ajuste | .54-.72 tensión/TS | .72-.8 ruptura | .8-1 salida */
+  var e1=sm(seg(t,0,0.22));
+  var bondF=sm(seg(t,0.2,0.42))*(1-sm(seg(t,0.82,0.95)));
+  var tens=sm(seg(t,0.54,0.66));
+  var brk=sm(seg(t,0.7,0.8));
+  var out=sm(seg(t,0.8,1));
+  cx=0;cy=lerp(S0[1]+150,S0[1],e1);cz=lerp(70,0,e1);ang=lerp(1.3,0,e1);
+  sep=34+12*tens+22*brk;
+  var x0=-sep/2,x1=sep/2;
+  var ctA=cond.amp*0.5*Math.sin(tt*2.1),ctB=cond.amp*0.5*Math.sin(tt*2.3+1);
+  A=[cx+x0*Math.cos(ang)-out*70,cy+x0*Math.sin(ang)+ctA+out*150,cz-out*20];
+  B=[cx+x1*Math.cos(ang)+out*70,cy+x1*Math.sin(ang)+ctB+out*170,cz+out*20];
+  var colA=mixR(ca,cg,brk),colB=mixR(cb,cg,brk);
+  var alphaOut=1-sm(seg(t,0.9,1));
+  tsGlow=seg(t,0.58,0.64)*(1-seg(t,0.72,0.78));
+  if(brk<0.5)q3b(A,B,9+3*tens,tens>0.4?'#B91C1C':'#3B2A4A',tens>0.2?[10,6]:null,alphaOut);
+  q3s(A,16,colA,alphaOut);q3s(B,16,colB,alphaOut);
+  var mid=[(A[0]+B[0])/2,(A[1]+B[1])/2,(A[2]+B[2])/2];
+  /* enlaces débiles y catalizadores */
+  var bcol={plus:'#7C3AED',minus:'#7C3AED',polar:'#0EA5E9',apol:'#CA8A04'},nOn=0;
+  EZ.bonds.forEach(function(bd,k){
+    var q=EZ.wall[bd.i],al=bondF*cond.bondk*(k<cond.nb?1:0);if(al<=0.02)return;
+    if((q.role==='plus'||q.role==='minus')&&cond.chg>0.6)return;
+    if(al>0.5)nOn++;
+    q3b(wp[bd.i],bd.at===0?A:B,4,bcol[q.role]||'#0EA5E9',[5,5],al);
+  });
+  EZ.cats.forEach(function(ci){
+    var al=sm(seg(t,0.5,0.58))*(1-sm(seg(t,0.8,0.88)))*cond.bondk;if(al<=0.02)return;
+    q3b(wp[ci],mid,5,'#0F766E',null,al);
+    q3s(wp[ci],20,[110,231,214],0.5*al);
+  });
+  if(tsGlow>0.02)q3s(mid,26,[252,211,77],0.55*tsGlow);
+  return {wp:wp,A:A,B:B,mid:mid,bond:bondF,nOn:nOn,ts:tsGlow,tens:tens,brk:brk,alpha:alphaOut,stage:t<0.40?0:t<0.56?1:t<0.8?2:3,show:true};
+}
+/* etiqueta con línea guía (en pantalla) */
+function lab3(p,text,dx,dy,col,size,al){
+  var q=pr3(p),x2=q.x+dx,y2=q.y+dy;
+  ctx.save();ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(x2,y2);ctx.stroke();circ(q.x,q.y,4,col);ctx.restore();
+  txt(text,x2+(dx>=0?6:-6),y2,size||14,col,true,dx>=0?'left':'right');
+}
+function lab3i(p,text,dx,dy,col,size,id){
+  lab3(p,text,dx,dy,col,size);
+  var q=pr3(p),x2=q.x+dx,y2=q.y+dy;ctx.font='700 '+(size||14)+'px "Segoe UI",Arial';var w=ctx.measureText(text).width;
+  hot(id,dx>=0?x2+6+w+18:x2-6-w-18,y2);
+}
+/* texto sobre un punto 3D, con borde blanco para que se lea sobre las esferas */
+function tag3(p,text,col,size,dx,dy){
+  var q=pr3(p);ctx.save();ctx.font='700 '+(size||16)+'px "Segoe UI",Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.lineWidth=4;ctx.lineJoin='round';ctx.strokeStyle='rgba(255,255,255,.95)';ctx.strokeText(text,q.x+(dx||0),q.y+(dy||0));ctx.fillStyle=col;ctx.fillText(text,q.x+(dx||0),q.y+(dy||0));ctx.restore();
+}
+function v3Reset(){V3.tw={y:V3.Y0,p:V3.P0,u:0}}
+function v3Update(dt,spd){
+  V3.tt+=dt*spd;
+  if(V3.tw){var w=V3.tw;w.u=Math.min(1,w.u+dt*2.2);V3.yaw+=(w.y-V3.yaw)*Math.min(1,dt*6);V3.pitch+=(w.p-V3.pitch)*Math.min(1,dt*6);if(Math.abs(V3.yaw-w.y)<0.003&&Math.abs(V3.pitch-w.p)<0.003){V3.yaw=w.y;V3.pitch=w.p;V3.tw=null}}
+}
+
+
+/* ============================================================
+   Utilidades 3D comunes a todas las estaciones:
+   enzima en cualquier posición/escala (modelo completo o reducido), moléculas A–B, caja, giro de la cámara
+   ============================================================ */
+function add3(a,b){return [a[0]+b[0],a[1]+b[1],a[2]+b[2]]}
+function mul3(a,s){return [a[0]*s,a[1]*s,a[2]*s]}
+function mix3(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]}
+function rotY(p,a){var c=Math.cos(a),s=Math.sin(a);return [p[0]*c+p[2]*s,p[1],-p[0]*s+p[2]*c]}
+var GREY=[205,210,217],AMB=h2r('#F59E0B'),PURP=h2r('#A863B8'),PURP2=h2r('#8E4DA0'),GRN=h2r('#4CC02F'),WAT=h2r('#A5D8F3');
+
+/* ---------- modelo reducido (para varias enzimas a la vez) ---------- */
+var EZLS=[null,null,null];
+function ezBuildLite(k){
+  var rg=rng(41+k*5),cs=CARVE[k],Z={kind:k,body:[],wall:[],P:[0,128,0],S0:S0K[k].slice(),lite:true,bonds:[],cats:[]};
+  function inC(q,m){for(var i=0;i<cs.length;i++){if(dist3(q,cs[i].c)<cs[i].r+m)return true}return false}
+  function add(q,r){Z.body.push({b:[q[0],q[1],q[2]],r:r,ph:[rg()*6.28,rg()*6.28,rg()*6.28],d:[q[3],q[4],q[5]],j:[rg()-0.5,rg()-0.5,rg()-0.5]})}
+  fib3(66,128).forEach(function(q){if(!inC(q,38))add(q,43)});
+  add([0,0,0,0,0,0],58);Z.body[Z.body.length-1].core=true;
+  cs.forEach(function(c,ci){
+    var n=Math.max(10,Math.round(24*Math.pow(c.r/68,2)));
+    fib3(n,c.r).forEach(function(q){
+      if(q[4]>=0.1||q[4]<=-0.95)return;
+      var p=[c.c[0]+q[0],c.c[1]+q[1],c.c[2]+q[2]],j;
+      for(j=0;j<cs.length;j++){if(j!==ci&&dist3(p,cs[j].c)<cs[j].r-3)return}
+      Z.wall.push({b:p,r:23,role:'n',ph:[rg()*6.28,rg()*6.28,rg()*6.28],d:[q[3],q[4],q[5]],j:[rg()-0.5,rg()-0.5,rg()-0.5]});
+    });
+  });
+  /* unos pocos aminoácidos con carga, a izquierda y derecha del sustrato */
+  var S0=Z.S0,sg=ESIGN[k],used={};
+  function pick(t,side,role){
+    var best=-1,bd=1e9;
+    Z.wall.forEach(function(q,i){if(used[i])return;if(side<0&&q.b[0]>S0[0]+4)return;if(side>0&&q.b[0]<S0[0]-4)return;var d=dist3(q.b,t);if(d<bd){bd=d;best=i}});
+    if(best>=0){used[best]=1;Z.wall[best].role=role}
+  }
+  var e=EEND[k];
+  pick([S0[0]-e,S0[1],S0[2]],-1,sg[0]);pick([S0[0]-e,S0[1]+20,S0[2]+20],-1,'polar');pick([S0[0]+e,S0[1],S0[2]],1,sg[1]);pick([S0[0]+e,S0[1]+20,S0[2]-20],1,'apol');
+  return Z;
+}
+function ezModel(k,lite){if(lite){if(!EZLS[k])EZLS[k]=ezBuildLite(k);return EZLS[k]}return ezUse(k)}
+/* posición de una esfera (vibración y desplegado), independiente del modelo activo */
+function ezPosZ(Z,q,cond,tt,isWall){
+  var a=cond.amp===undefined?1.5:cond.amp,u=cond.unf||0,x=q.b[0],y=q.b[1],z=q.b[2];
+  x+=a*Math.sin(tt*1.3+q.ph[0]);y+=a*Math.sin(tt*1.1+q.ph[1]);z+=a*Math.sin(tt*1.7+q.ph[2]);
+  if(u>0.001){
+    var m=u*(isWall?62:38);
+    x+=(q.d[0]*0.8+q.j[0]*1.6)*m;y+=(q.d[1]*0.8+q.j[1]*1.6)*m;z+=(q.d[2]*0.8+q.j[2]*1.6)*m;
+    if(isWall){y+=u*30}
+  }
+  if(isWall&&cond.adj>0){x+=(Z.S0[0]-x)*0.16*cond.adj;y+=(Z.S0[1]-y)*0.16*cond.adj;z+=(Z.S0[2]-z)*0.16*cond.adj}
+  if(isWall&&cond.shut>0){var sh=0.42*cond.shut;x+=(Z.P[0]-x)*sh;y+=(Z.P[1]-y)*sh;z+=(Z.P[2]-z)*sh}      /* forma inactiva: el hueco se cierra */
+  return [x,y,z];
+}
+/* dibuja una enzima: Z modelo, off posición del origen, sc escala; cond {amp,unf,chg,adj}; o {bc,gray,rot,glow,ph}
+   devuelve las posiciones de la pared en coordenadas del mundo */
+function ezAt(Z,off,sc,cond,o){
+  o=o||{};cond=cond||{};
+  var tt=V3.tt+(o.ph||0),bc=o.bc||BODYC,gray=o.gray||0,rot=o.rot||0,wp=[];
+  var base=mixR(mixR(bc,BROWN,Math.min(1,(cond.unf||0)*1.2)),GREY,gray);
+  function Wd(p){var q=rot?rotY(p,rot):p;return [off[0]+q[0]*sc,off[1]+q[1]*sc,off[2]+q[2]*sc]}
+  Z.body.forEach(function(q){
+    if(q.core)q3s(Wd(q.b),q.r*sc,base,1-0.95*Math.min(1,(cond.unf||0)*1.4));
+    else q3s(Wd(ezPosZ(Z,q,cond,tt,false)),q.r*sc,base);
+  });
+  Z.wall.forEach(function(q){
+    var pos=ezPosZ(Z,q,cond,tt,true),c=h2r(ROLEC[q.role]);
+    if(q.role==='n')c=base;
+    else if(q.role==='plus'||q.role==='minus')c=mixR(c,[222,226,232],cond.chg||0);
+    if(gray>0&&q.role!=='n')c=mixR(c,GREY,gray*0.75);
+    var w=Wd(pos);wp.push(w);q3s(w,q.r*sc,c);
+  });
+  if(o.glow>0.02)q3s(Wd(Z.P),44*sc,[252,211,77],0.55*Math.min(1,o.glow));
+  return wp;
+}
+/* molécula A–B centrada en c; az = giro alrededor del eje vertical, el = inclinación */
+function dumb3(c,az,el,sep,r,colA,colB,al,link){
+  var cx=Math.cos(az)*Math.cos(el),cz=Math.sin(az)*Math.cos(el),cy=Math.sin(el),h=sep/2;
+  var A=[c[0]-cx*h,c[1]-cy*h,c[2]-cz*h],B=[c[0]+cx*h,c[1]+cy*h,c[2]+cz*h];
+  q3b(A,B,r*0.55,link||'#3B2A4A',null,al);q3s(A,r,colA,al);q3s(B,r,colB,al);
+  return [A,B];
+}
+/* caja de la mezcla (aristas) */
+function box3(x0,x1,y0,y1,z0,z1,col,w){
+  var P=[[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]],E=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+  E.forEach(function(e){q3b(P[e[0]],P[e[1]],w||2,col||'#B9C6D4',null,1)});
+}
+/* suelo de la caja en tono suave (polígono en pantalla) */
+function floor3(x0,x1,z0,z1,y,fill){
+  var a=pr3([x0,y,z0]),b=pr3([x1,y,z0]),c=pr3([x1,y,z1]),d=pr3([x0,y,z1]);
+  ctx.save();ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.lineTo(d.x,d.y);ctx.closePath();ctx.fillStyle=fill||'#EEF5FB';ctx.fill();ctx.restore();
+}
+/* partículas de agua que flotan (decorado del medio) */
+function water3(n,x0,x1,y0,y1,z0,z1,seed,al){
+  var r=rng(seed||5),i,tt=V3.tt;
+  for(i=0;i<n;i++){
+    var px=x0+r()*(x1-x0),py=y0+r()*(y1-y0),pz=z0+r()*(z1-z0),ph=r()*6.3;
+    q3s([px+9*Math.sin(tt*0.7+ph),py+9*Math.cos(tt*0.6+ph*1.3),pz+9*Math.sin(tt*0.5+ph*0.7)],4.2,WAT,al===undefined?0.7:al);
+  }
+}
+/* cambia de estación: fija la cámara inicial */
+function camSet(y,p){V3.Y0=y;V3.P0=p;V3.yaw=y;V3.pitch=p;V3.tw=null}
+function hint3(){txt('Arrastra el fondo para girar',20,626,13,'#9CA3AF',false,'left')}
+
+/* dibuja una fila de modelos con una cámara fija (sin el giro del usuario) */
+function withCam(yaw,pitch,fn){var y0=V3.yaw,p0=V3.pitch;V3.yaw=yaw;V3.pitch=pitch;try{fn()}finally{V3.yaw=y0;V3.pitch=p0}}
+
+
+/* ============================================================
+   ESTACIÓN 1 · Reconocimiento (vista 3D) + utilidades de la estación
+   ============================================================ */
+var S1={enz:0,model:1,sub:-1,mode:'idle',t:0,start:null,drag:null,ret:null,view:0,hits:[]};
+var ENZ1=[{n:'Enzima A',d:'hueco redondo'},{n:'Enzima B',d:'hueco alargado'},{n:'Enzima C',d:'hueco ancho con muesca'}];
+var SUBN=['Sustrato 1','Sustrato 2','Sustrato 3','Sustrato 4'];
+/* sustratos: esferas con cargas parciales; ch = signo de la carga parcial del extremo */
+var SUBG=[
+  [{p:[-17,0,0],r:16,ch:'+'},{p:[17,0,0],r:16,ch:'-'}],
+  [{p:[-34,0,0],r:15,ch:'-'},{p:[0,0,0],r:15,ch:''},{p:[34,0,0],r:15,ch:'+'}],
+  [{p:[-22,6,0],r:15,ch:'+'},{p:[12,6,0],r:15,ch:'+'},{p:[40,-14,0],r:15,ch:''}],
+  [{p:[-30,18,10],r:15,ch:'+'},{p:[30,18,-10],r:15,ch:'+'},{p:[0,0,0],r:26,ch:''},{p:[0,-26,14],r:15,ch:''}]
+];
+var SUBB=[[[0,1]],[[0,1],[1,2]],[[0,1],[1,2]],[[0,2],[1,2],[3,2]]];
+var SUBSIGN=[['+','-'],['-','+'],['+','+'],['+','+']];
+var SUBC=h2r('#A863B8'),TRAY=[{x:165,y:575},{x:390,y:575},{x:615,y:575},{x:840,y:575}];
+function compat(e,s){
+  var sg=SUBSIGN[s],es=ESIGN[e];
+  return {shape:e===s,charge:(sg[0]==='+'?'minus':'plus')===es[0]&&(sg[1]==='+'?'minus':'plus')===es[1]};
+}
+function matches(){if(S1.sub<0)return false;var c=compat(S1.enz,S1.sub);return c.shape&&c.charge}
+/* botón dibujado en el lienzo (y registrado para el clic) */
+function cbtn(x,y,w,h,label,on,fn,size){
+  ctx.save();rr(x,y,w,h,10);ctx.fillStyle=on?'#035A96':'#fff';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#035A96';ctx.stroke();ctx.restore();
+  txt(label,x+w/2,y+h/2+1,size||16,on?'#fff':'#035A96',true);
+  S1.hits.push({x:x,y:y,w:w,h:h,fn:fn});
+}
+function pillBox(x,y,w,h,s,fg,bg,size,al){
+  ctx.save();rr(x,y,w,h,h/2>12?12:h/2);ctx.fillStyle=bg;ctx.fill();ctx.restore();
+  txt(s,al==='left'?x+10:x+w/2,y+h/2+1,size||14,fg,true,al||'center');
+}
+/* sustrato como cúmulo de esferas en pantalla (gira con la escena) */
+function subScreen(s,cx,cy,sc,al,tags){
+  var A=SUBG[s].map(function(a,i){var q=rot3(a.p);return {x:q[0],y:q[1],z:q[2],a:a,i:i}});
+  ctx.save();ctx.globalAlpha=al;
+  ctx.strokeStyle='#3B2A4A';ctx.lineWidth=7*sc;ctx.lineCap='round';
+  SUBB[s].forEach(function(b){ctx.beginPath();ctx.moveTo(cx+A[b[0]].x*sc,cy-A[b[0]].y*sc);ctx.lineTo(cx+A[b[1]].x*sc,cy-A[b[1]].y*sc);ctx.stroke()});
+  A.slice().sort(function(u,v){return u.z-v.z}).forEach(function(o){var r=o.a.r*sc*1.09;ctx.drawImage(sprite(SUBC),cx+o.x*sc-r,cy-o.y*sc-r,2*r,2*r)});
+  if(tags)A.forEach(function(o){if(o.a.ch)txt('δ'+(o.a.ch==='+'?'+':'−'),cx+o.x*sc,cy-o.y*sc-o.a.r*sc-12,15,o.a.ch==='+'?'#2563EB':'#DC2626',true)});
+  ctx.restore();
+}
+/* sustrato en el espacio 3D, centrado en base; devuelve las posiciones de sus átomos */
+function sub3(s,base,al){
+  var P=SUBG[s].map(function(a){return [base[0]+a.p[0],base[1]+a.p[1],base[2]+a.p[2]]});
+  SUBB[s].forEach(function(b){q3b(P[b[0]],P[b[1]],8,'#3B2A4A',null,al)});
+  P.forEach(function(p,i){q3s(p,SUBG[s][i].r,SUBC,al)});
+  return P;
+}
+function s1Draw1(dt){
+  var e=S1.enz,k=ezUse(e),S0=EZ.S0,top=[S0[0],S0[1]+150,0];
+  v3Update(dt,1.0);
+  CAM.cx=500;CAM.cy=372;CAM.s=1.6;
+  var run=S1.mode==='run',fail=S1.mode==='fail',done=S1.mode==='done',u=S1.t,cp=S1.sub>=0?compat(e,S1.sub):null;
+  var bf=run?sm(seg(u,0.46,0.62)):done?1:0;
+  var cond={amp:1.6,unf:0,chg:0,adj:S1.model===0?0.9:bf,bondk:1,nb:6};
+  var wp=ezDraw(cond);
+  /* posición del sustrato en juego */
+  var pos=null,scr=null,atoms=null,tp=pr3(top);
+  if(run||fail){
+    var T0=run?0.18:0.2;
+    if(u<T0){var a=sm(u/T0);scr={x:lerp(S1.start.x,tp.x,a),y:lerp(S1.start.y,tp.y,a),sc:lerp(0.85,tp.f,a)}}
+    else if(fail&&u>=0.78){var a2=sm(seg(u,0.78,1));scr={x:lerp(tp.x,S1.start.x,a2),y:lerp(tp.y,S1.start.y,a2),sc:lerp(tp.f,0.85,a2)}}
+    else if(run){pos=[S0[0],S0[1]+150*(1-sm(seg(u,0.18,0.46))),0]}
+    else{
+      var off=150-80*sm(seg(u,0.2,0.42))+80*sm(seg(u,0.58,0.78));
+      var jit=(u>0.42&&u<0.58)?5*Math.sin(u*160):0;
+      pos=[S0[0]+jit,S0[1]+off,0];
+    }
+  } else if(done){pos=[S0[0],S0[1],0]}
+  if(pos){atoms=sub3(S1.sub,pos,1)}
+  /* enlaces débiles cuando está unido */
+  if(atoms&&bf>0.02){
+    var bcol={plus:'#7C3AED',minus:'#7C3AED',polar:'#0EA5E9',apol:'#CA8A04'};
+    EZ.bonds.forEach(function(bd){
+      var q=EZ.wall[bd.i],bi=0,bdn=1e9;
+      atoms.forEach(function(p,i){var d=dist3(p,wp[bd.i]);if(d<bdn){bdn=d;bi=i}});
+      q3b(wp[bd.i],atoms[bi],4,bcol[q.role]||'#0EA5E9',[5,5],bf);
+    });
+  }
+  q3flush();
+  /* etiquetas δ sobre el sustrato en 3D */
+  if(atoms)atoms.forEach(function(p,i){var ch=SUBG[S1.sub][i].ch;if(ch)tag3(p,'δ'+(ch==='+'?'+':'−'),ch==='+'?'#2563EB':'#DC2626',16,0,-SUBG[S1.sub][i].r*pr3(p).f-12)});
+  if(scr)subScreen(S1.sub,scr.x,scr.y,scr.sc,1,true);
+  if(fail&&u>0.4&&u<0.82){var m=pr3([S0[0],S0[1]+70,0]);redX(m.x,m.y,30,seg(u,0.4,0.48)*(1-seg(u,0.7,0.8)))}
+  lab3i(EZ.P,'centro activo',-180,-60,'#2B4C80',15,'hueco');
+  /* título e indicadores */
+  txt(ENZ1[e].n+' · '+ENZ1[e].d,30,34,22,'#0B2E5E',true,'left');
+  var show=(run&&u>0.3)||(fail&&u>0.24&&u<0.9)||done;
+  var ok=cp&&cp.shape&&cp.charge;
+  if(!show)txt('Arrastra un sustrato hasta el hueco',30,66,16,'#5B6472',false,'left');
+  else if(ok&&(done||u>0.55))hotT('ES','Encaja: se forma el complejo ES',30,66,18,'#15803D');
+  else if(fail&&u>0.4)hotT('noencaja','No encaja: no hay complejo ES',30,66,18,'#B91C1C');
+  var ix=700;
+  hotT('forma','Forma del hueco',ix,34,15,'#5B6472');hotT('cargas','Cargas',ix+185,34,15,'#5B6472');
+  var sc1=show?(cp.shape?['✓ encaja','#14532D','#DCFCE7']:['✗ no encaja','#991B1B','#FEE2E2']):['—','#6B7280','#E5E9EF'];
+  var sc2=show?(cp.charge?['✓ opuestas','#14532D','#DCFCE7']:['✗ no opuestas','#991B1B','#FEE2E2']):['—','#6B7280','#E5E9EF'];
+  pillBox(ix,46,170,32,sc1[0],sc1[1],sc1[2],15);pillBox(ix+185,46,105,32,sc2[0],sc2[1],sc2[2],14);
+  if(S1.model===0)hotT('llave','Llave-cerradura: el hueco es rígido',ix,98,14,'#4B5563');
+  else hotT('induc','Acoplamiento inducido: el hueco se cierra',ix,98,14,'#4B5563');
+  if((run&&u>0.62)||done)cbtn(ix,116,290,40,'Ver qué ocurre dentro  →',false,function(){S1b.t=0.36;s1SetView(0)},15);
+  /* bandeja */
+  ctx.save();rr(30,520,940,112,14);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='#C7D2DE';ctx.lineWidth=2;ctx.stroke();ctx.restore();ctx.fillStyle='#fff';ctx.fillRect(0,634,1000,6);
+  for(var i=0;i<4;i++){
+    var busy=(S1.drag&&S1.drag.i===i)||((run||fail||done)&&S1.sub===i);
+    var al=busy?0.25:1;
+    if(!S1.ret||S1.ret.i!==i)subScreen(i,TRAY[i].x,TRAY[i].y-8,0.85,al,true);
+    txt(SUBN[i],TRAY[i].x,TRAY[i].y+44,15,'#4B2A5B',true);
+  }
+  if(S1.drag)subScreen(S1.drag.i,S1.drag.x,S1.drag.y,1.0,1,true);
+  else if(S1.ret)subScreen(S1.ret.i,S1.ret.x,S1.ret.y,0.9,1,true);
+  hot('sust',52,536);txt('Arrastra el fondo para girar',970,508,13,'#9CA3AF',false,'right');
+}
+function s1Attempt(i,fx,fy){
+  if(S1.mode==='run'||S1.mode==='fail')return;
+  S1.sub=i;S1.start={x:fx,y:fy};S1.t=0;S1.mode=matches()?'run':'fail';
+}
+function s1Reset(){S1.mode='idle';S1.sub=-1;S1.t=0;S1.drag=null;S1.ret=null}
+function s1Update(dt){
+  if(S1.ret){var r=S1.ret;r.u+=dt/0.25;if(r.u>=1)S1.ret=null;else{r.x=lerp(r.x0,r.tx,sm(r.u));r.y=lerp(r.y0,r.ty,sm(r.u))}}
+  if(S1.mode==='run'){S1.t+=dt/7;if(S1.t>=1){S1.t=1;S1.mode='done'}}
+  else if(S1.mode==='fail'){S1.t+=dt/5.2;if(S1.t>=1){S1.mode='idle';S1.sub=-1;S1.t=0}}
+}
+function s1Hit(x,y){for(var i=0;i<4;i++){if(Math.abs(x-TRAY[i].x)<100&&y>525&&y<635)return i}return -1}
+function s1Build(){
+  var h='';ENZ1.forEach(function(e,i){h+='<button id="s1e'+i+'">'+e.n+'</button>'});$('s1enz').innerHTML=h;
+  function selS1(){ENZ1.forEach(function(e,j){$('s1e'+j).className=(j===S1.enz?'on':'')});$('s1m0').className=S1.model===0?'on':'';$('s1m1').className=S1.model===1?'on':''}
+  ENZ1.forEach(function(e,i){$('s1e'+i).onclick=function(){S1.enz=i;s1Reset();selS1()}});
+  $('s1m0').onclick=function(){S1.model=0;s1Reset();selS1()};$('s1m1').onclick=function(){S1.model=1;s1Reset();selS1()};
+  selS1();
+}
+
+
+/* ============================================================
+   ESTACIÓN 1 · «Dentro del centro activo» (vista 0) y «Temperatura y pH» (vista 2)
+   ============================================================ */
+var S1b={t:0.36};
+var S1c={f:0,T:37,pH:7,t:0,prods:0,N:1,fit:1,a:1};
+var LEG3=[LEGC.enz,LEGC.sub,LEGC.pro,['#2563EB','Aminoácido +'],['#DC2626','Aminoácido −'],['#06B6D4','Polar'],['#FACC15','Apolar'],['#14B8A6','Grupo catalítico']];
+var LEGR=[LEGC.enz,LEGC.sub,['#2563EB','Aminoácido +'],['#DC2626','Aminoácido −'],['#06B6D4','Polar'],['#FACC15','Apolar']];
+var LEGT=[LEGC.enz,LEGC.sub,LEGC.pro,['#2563EB','Aminoácido +'],['#DC2626','Aminoácido −']];
+var STG=[
+  {n:'Unión',t:0.36,m:'El sustrato se une por enlaces débiles'},
+  {n:'Ajuste',t:0.52,m:'El hueco se cierra y orienta A–B'},
+  {n:'Catálisis',t:0.67,m:'Cargas opuestas tensan el enlace A–B'},
+  {n:'Liberación',t:0.9,m:'Salen A y B; la enzima queda igual'}
+];
+function s1SetView(v){
+  S1.view=v;sel(['s1v0','s1v1','s1v2'],v);
+  $('s1b').className='sec'+(v===0?' show':'');$('s1a').className='sec'+(v===1?' show':'');$('s1c').className='sec'+(v===2?' show':'');
+  infoLast='';
+  if(v===0){setLeg(LEG3);$('s1bsl').value=Math.round(S1b.t*1000)}
+  else if(v===1){setLeg(LEGR);s1Reset()}
+  else{setLeg(LEGT);S1c.t=0;S1c.prods=0;s1cRead()}
+  if(v!==1){V3.tw=null;V3.yaw=V3.Y0;V3.pitch=V3.P0}
+}
+/* ---------- vista 0: dentro del centro activo ---------- */
+function stgOf(t){return t<0.40?0:t<0.56?1:t<0.8?2:3}
+var EKN=[[0,0.58],[0.18,0.42],[0.5,0.80],[0.76,0.30],[1,0.24]],EGH=[[0,0.58],[0.5,1.0],[1,0.24]];
+var XK=[[0,0],[0.40,0.18],[0.56,0.32],[0.67,0.5],[0.80,0.76],[1,1]];
+function eInt(K,x){for(var i=0;i<K.length-1;i++){if(x<=K[i+1][0]){var u=(x-K[i][0])/(K[i+1][0]-K[i][0]);u=(1-Math.cos(u*Math.PI))/2;return lerp(K[i][1],K[i+1][1],u)}}return K[K.length-1][1]}
+function xOf(t){for(var i=0;i<XK.length-1;i++){if(t<=XK[i+1][0])return lerp(XK[i][1],XK[i+1][1],(t-XK[i][0])/(XK[i+1][0]-XK[i][0]))}return 1}
+function s1Draw2(dt){
+  v3Update(dt,1.2);
+  var t=Math.min(1,S1b.t),st=stgOf(t);
+  var cond={amp:2.0,unf:0,chg:0,adj:sm(seg(t,0.42,0.54))*(1-sm(seg(t,0.82,0.92))),bondk:1,nb:6};
+  CAM.cx=345;CAM.cy=424;CAM.s=1.8;
+  /* botones de paso */
+  for(var i=0;i<4;i++)(function(i){cbtn(20+i*166,14,158,44,(i+1)+' · '+STG[i].n,i===st,function(){S1b.t=STG[i].t;$('s1bsl').value=Math.round(STG[i].t*1000)},16)})(i);
+  hotT('paso'+st,STG[st].m,345,92,21,'#0B2E5E','center');
+  var r=s1Scene(t,cond,'cycle');
+  q3flush();
+  /* cargas parciales y tracción */
+  var al=r.alpha===undefined?1:r.alpha;
+  if(al>0.3){
+    tag3(r.A,'A',  '#fff',19,0,0);tag3(r.B,'B','#fff',19,0,0);
+    if(r.brk<0.5){tag3(r.A,'δ+','#2563EB',17,0,-34);tag3(r.B,'δ−','#DC2626',17,0,-34)}
+  }
+  if(r.tens>0.1&&r.brk<0.5){
+    var a1=pr3(r.A),a2=pr3([r.A[0]-60,r.A[1],r.A[2]]),b1=pr3(r.B),b2=pr3([r.B[0]+60,r.B[1],r.B[2]]);
+    function pull(p,q){var dx=q.x-p.x,dy=q.y-p.y,l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;arrow(p.x+dx*24,p.y+dy*24,p.x+dx*66,p.y+dy*66,'#B91C1C',5)}
+    ctx.save();ctx.globalAlpha=r.tens;pull(a1,a2);pull(b1,b2);ctx.restore();
+  }
+  lab3i(EZ.P,'centro activo',190,-30,'#2B4C80',14,'centro');
+  if(r.ts>0.3&&r.mid)lab3i(r.mid,'estado de transición ‡',-120,-110,'#B91C1C',15,'ts');
+  if(st===2&&EZ.cats.length)lab3i(r.wp[EZ.cats[0]],'grupo catalítico',-150,100,'#0F766E',14,'catal');
+  if(st<2){
+    lab3i(r.A,'sustrato',-120,100,'#5B2A6B',14,'sustrato');
+    lab3i(r.wp[EZ.bonds[0].i],'aminoácidos',-110,-110,'#1D4ED8',14,'aa');
+    if(r.bond>0.5)lab3i([(r.wp[EZ.bonds[3].i][0]+r.B[0])/2,(r.wp[EZ.bonds[3].i][1]+r.B[1])/2,(r.wp[EZ.bonds[3].i][2]+r.B[2])/2],'enlaces débiles',170,100,'#7C3AED',14,'debiles');
+  }
+  if(st===3&&r.A)lab3i(r.A,'productos',-140,70,'#15803D',14,'producto');
+  /* panel de indicadores */
+  var px=700,i2;
+  hotT('debiles','Enlaces débiles',px,104,15,'#5B6472');
+  var nOn=Math.round(6*r.bond*(r.show?1:0));
+  for(i2=0;i2<6;i2++){circ(px+12+i2*33,132,11,i2<nOn?'#7C3AED':'#fff','#7C3AED',2.5)}
+  txt(nOn+' / 6',px+290,132,16,'#4C1D95',true,'right');
+  var pct=Math.round(100*(1-0.5*r.tens-0.5*r.brk));
+  hotT('enlaceAB','Enlace A–B',px,172,15,'#5B6472');txt(pct+' %',px+290,172,16,pct>60?'#1F2937':pct>5?'#B45309':'#15803D',true,'right');
+  ctx.fillStyle='#E5E9EF';ctx.fillRect(px,184,290,14);ctx.fillStyle=pct>60?'#3B2A4A':pct>5?'#B91C1C':'#4CC02F';ctx.fillRect(px,184,290*pct/100,14);ctx.strokeStyle='#1F2937';ctx.lineWidth=1.5;ctx.strokeRect(px,184,290,14);
+  /* mini gráfica de energía */
+  var gx=px+22,gy=252,gw=262,gh=170;
+  hotT('grafE','Energía de la reacción',px,224,15,'#5B6472');
+  ctx.save();ctx.strokeStyle='#1F2937';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(gx,gy-6);ctx.lineTo(gx,gy+gh);ctx.lineTo(gx+gw+6,gy+gh);ctx.stroke();ctx.restore();
+  txt('avance de la reacción →',gx+gw,gy+gh+16,12,'#6B7280',false,'right');
+  function curve(K,col,w,dash){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=w;if(dash)ctx.setLineDash(dash);ctx.beginPath();for(var j=0;j<=60;j++){var x=j/60,y=eInt(K,x);j?ctx.lineTo(gx+x*gw,gy+gh-y*gh):ctx.moveTo(gx+x*gw,gy+gh-y*gh)}ctx.stroke();ctx.restore()}
+  curve(EGH,'#9CA3AF',2.5,[7,5]);curve(EKN,'#035A96',3.5);
+  txt('E + S',gx+4,gy+gh-eInt(EKN,0)*gh-14,13,'#4B5563',true,'left');
+  txt('ES',gx+0.2*gw,gy+gh-eInt(EKN,0.18)*gh+18,13,'#4B5563',true);
+  txt('‡',gx+0.5*gw,gy+gh-eInt(EKN,0.5)*gh-13,17,'#B91C1C',true);
+  txt('E + P',gx+gw-4,gy+gh-eInt(EKN,1)*gh-14,13,'#4B5563',true,'right');
+  txt('sin enzima',gx+0.5*gw+14,gy+gh-gh-0,12,'#6B7280',true,'left');
+  txt('con enzima',gx+0.5*gw+54,gy+gh-eInt(EKN,0.5)*gh+16,12,'#035A96',true,'left');
+  var xr=xOf(t),yr=eInt(EKN,xr);
+  circ(gx+xr*gw,gy+gh-yr*gh,9,'#F59E0B','#7C2D12',2.5);
+  /* clave de símbolos */
+  var ky=470;
+  ctx.save();ctx.setLineDash([5,5]);ctx.strokeStyle='#7C3AED';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(px,ky);ctx.lineTo(px+34,ky);ctx.stroke();ctx.restore();txt('enlace débil',px+44,ky,14,'#4B5563',true,'left');
+  dline(px,ky+28,px+34,ky+28,'#0F766E',5);txt('grupo catalítico sobre el enlace',px+44,ky+28,14,'#4B5563',true,'left');
+  arrow(px,ky+56,px+34,ky+56,'#B91C1C',5);txt('tira del enlace A–B',px+44,ky+56,14,'#4B5563',true,'left');
+  txt('δ+ / δ−: cargas parciales del sustrato',px,ky+86,14,'#4B5563',true,'left');
+  txt('Arrastra el fondo para girar',20,626,13,'#9CA3AF',false,'left');
+}
+/* ---------- vista 2: temperatura y pH ---------- */
+function s1cRead(){
+  var c=S1c;
+  if(c.f===0){c.N=nT(c.T,0);c.fit=c.N;c.a=aT(c.T,0)}
+  else{c.N=nPd(c.pH,PHO[1]);c.fit=nP(c.pH,PHO[1]);c.a=Math.min(1,c.fit*c.N/0.972)}
+}
+function spdCat(v){return v>=0.6?['rápido','#15803D',4]:v>=0.35?['lento','#B45309',2]:v>=0.12?['lento','#B45309',1]:v>=0.04?['casi nulo','#6B7280',0]:['no ocurre','#6B7280',0]}
+var CHK={ok:['#14532D','#DCFCE7'],warn:['#92400E','#FEF3C7'],bad:['#991B1B','#FEE2E2'],ice:['#1E3A8A','#DBEAFE']};
+function s1Draw3(dt){
+  var c=S1c;s1cRead();
+  var T=c.f===0,cond;
+  var fz=T&&hielo(c.T);if(T)cond={amp:fz?0.12:0.8+3.8*c.T/100,unf:1-c.N,chg:0,adj:0,bondk:c.N,nb:6};
+  else cond={amp:2.2,unf:1-c.N,chg:c.N>0.5?1-c.fit:0,adj:0,bondk:c.fit*c.N,nb:6};
+  cond.nb=Math.max(0,Math.round(6*cond.bondk));
+  v3Update(dt,T?(fz?0.03:0.3+c.T/38):1.2);
+  CAM.cx=300;CAM.cy=370;CAM.s=1.15;
+  var den=c.N<0.5,mode=den?'bounce':'cycle';
+  if(fz){mode='free';c.t=0}
+  else if(den){c.t+=dt/3.2;if(c.t>1)c.t-=1}
+  else{var D=2.8/Math.max(c.a,0.2);c.t+=dt/D;if(c.t>=1){c.t-=1;c.prods++}}
+  var tt=(den&&!fz)?c.t:Math.min(1,c.t);
+  var r=s1Scene(tt,cond,mode);
+  q3flush();
+  if((!den&&r.show&&r.alpha>0.3)||fz){tag3(r.A,'A','#fff',17,0,0);tag3(r.B,'B','#fff',17,0,0)}
+  if(fz)iceOverlay();
+  lab3i(EZ.P,'centro activo',120,-70,'#2B4C80',14,'centro');
+  if(!T&&!den&&c.fit<0.85){var iq=-1;EZ.wall.forEach(function(q,k){if(iq<0&&(q.role==='plus'||q.role==='minus'))iq=k});if(iq>=0)lab3(r.wp[iq],'cargas alteradas',-130,100,'#B45309',14)}
+  /* título y estado */
+  txt(T?'Temperatura: '+String(c.T).replace('-','−')+' °C':'pH '+c.pH.toFixed(1).replace('.',','),30,28,24,'#0B2E5E',true,'left');
+  var stT,stC;
+  if(T){
+    if(fz){stT='Agua congelada: enzima intacta, sin movimiento';stC='ice'}
+    else if(den){stT='Calor excesivo: enzima desnaturalizada';stC='bad'}
+    else if(c.N<0.9){stT='Calor alto: centro activo deformado';stC='warn'}
+    else if(c.a<0.12){stT='Frío intenso: enzima intacta, casi parada';stC='ok'}
+    else if(c.a<0.75){stT='Frío: enzima intacta, va lenta';stC='ok'}
+    else{stT='Temperatura óptima: máxima velocidad';stC='ok'}
+  } else {
+    if(den){stT='pH extremo: enzima desnaturalizada';stC='bad'}
+    else if(c.fit<0.85){stT='pH alejado: cargas alteradas, frenada';stC='warn'}
+    else{stT='pH óptimo: cargas correctas';stC='ok'}
+  }
+  var cc=CHK[stC];pillBox(30,48,440,32,stT,cc[0],cc[1],16);
+  if(T)c.sk=fz?'hielo':den?'calor':c.N<0.9?'calormod':c.a<0.12?'frioint':c.a<0.75?'frio':'optima';else c.sk=den?'phext':c.fit<0.85?'phlejos':'phopt';
+  c.sm=T?(fz?'ice':den?'hot':c.N<0.9?'warm':c.a<0.75?'cold':'opt'):(den?'ph_ext':c.fit<0.85?'ph':'ph_opt');c.st=stT;
+  hot('estado',492,64);
+  /* actividad y producto */
+  hotT('actividad','Actividad: '+Math.round(c.a*100)+' %',30,552,17,'#1F2937');
+  var bx=30,by=566,bw=250;
+  ctx.fillStyle='#E5E9EF';ctx.fillRect(bx,by,bw,12);ctx.fillStyle=c.a>0.6?'#15803D':c.a>0.25?'#CA8A04':'#B91C1C';ctx.fillRect(bx,by,bw*c.a,12);ctx.strokeStyle='#1F2937';ctx.lineWidth=1.5;ctx.strokeRect(bx,by,bw,12);
+  txt('Producto formado: '+c.prods,30,598,17,'#14532D',true,'left');
+  txt('Arrastra el fondo para girar',20,626,13,'#9CA3AF',false,'left');
+  /* ---- panel derecho ---- */
+  var px=620,i;
+  txt('Los 4 pasos del ciclo',px,22,15,'#5B6472',true,'left');
+  var rT_=rT(c.T),mv=Math.min(1,Math.pow(rT_,0.8)),V;
+  if(T)V=fz?[0,0,0,0]:[mv,mv*c.N,Math.min(1,Math.pow(rT_,1.25))*c.N,Math.min(1,Math.pow(rT_,0.9))*c.N];
+  else V=[1,c.fit*c.N,c.fit*c.N,Math.sqrt(c.fit)*c.N];
+  c.V=V;var NM=['Encuentro','Ajuste','Salto de la barrera','Salida del producto'];
+  var act=den?-1:(tt<0.22?0:tt<0.54?1:tt<0.8?2:3);
+  for(i=0;i<4;i++){
+    var y=52+i*38,sc=spdCat(V[i]);
+    if(i===act){ctx.fillStyle='#EEF4FA';rr(px-6,y-17,376,34,8);ctx.fill()}
+    circ(px+12,y,12,sc[1],null);txt(String(i+1),px+12,y+1,14,'#fff',true);
+    txt(NM[i],px+34,y,15,'#1F2937',true,'left');
+    for(var s=0;s<4;s++){ctx.fillStyle=s<sc[2]?sc[1]:'#E5E9EF';rr(px+196+s*22,y-8,18,16,4);ctx.fill()}
+    txt(sc[0],px+292,y,14,sc[1],true,'left');(function(ii){hot('tp',px+366,y,function(){S1c.pi=ii})})(i);
+  }
+  /* gráfica: dos curvas y su producto */
+  var gx=px+30,gy=240,gw=320,gh=160;
+  hotT('graf',T?'Actividad según la temperatura':'Actividad según el pH',px,214,15,'#5B6472');
+  ctx.save();ctx.strokeStyle='#1F2937';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(gx,gy-6);ctx.lineTo(gx,gy+gh);ctx.lineTo(gx+gw+6,gy+gh);ctx.stroke();ctx.restore();
+  var xmin=T?-20:0,xmax=T?100:14,N_=84;
+  function F1(x){return T?Math.pow(rT(x),0.55)/Math.pow(rT(100),0.55):nP(x,PHO[1])}
+  function F2(x){return T?nT(x,0):nPd(x,PHO[1])}
+  function F3(x){return T?aT(x,0):Math.min(1,nP(x,PHO[1])*nPd(x,PHO[1])/0.972)}
+  function px_(x){return gx+(x-xmin)/(xmax-xmin)*gw}function py_(v){return gy+gh-v*(gh-6)}
+  if(T){ctx.fillStyle='rgba(147,197,253,.35)';ctx.fillRect(px_(-20),gy-4,px_(0)-px_(-20),gh+4);txt('hielo',(px_(-20)+px_(0))/2,gy+10,11.5,'#1E3A8A',true)}
+  ctx.save();ctx.beginPath();for(i=0;i<=N_;i++){var xx=xmin+i/N_*(xmax-xmin);i?ctx.lineTo(px_(xx),py_(F3(xx))):ctx.moveTo(px_(xx),py_(F3(xx)))}ctx.lineTo(px_(xmax),gy+gh);ctx.lineTo(px_(xmin),gy+gh);ctx.closePath();ctx.fillStyle='rgba(245,158,11,0.35)';ctx.fill();ctx.restore();
+  function crv(F,col,w){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();for(var j=0;j<=N_;j++){var x=xmin+j/N_*(xmax-xmin);j?ctx.lineTo(px_(x),py_(F(x))):ctx.moveTo(px_(x),py_(F(x)))}ctx.stroke();ctx.restore()}
+  var c1=T?'#EA580C':'#7C3AED';
+  crv(F1,c1,3);crv(F2,'#2563EB',3);crv(F3,'#92400E',3.5);
+  var cxv=T?c.T:c.pH;
+  dline(px_(cxv),gy-4,px_(cxv),gy+gh,'#6B7280',2,[4,4]);
+  circ(px_(cxv),py_(F1(cxv)),6,c1,'#fff',2);circ(px_(cxv),py_(F2(cxv)),6,'#2563EB','#fff',2);circ(px_(cxv),py_(F3(cxv)),7,'#92400E','#fff',2);
+  var ticks=T?[-20,0,25,50,75,100]:[0,2,4,6,8,10,12,14];
+  ticks.forEach(function(v){txt(String(v),px_(v),gy+gh+14,12,'#6B7280',false)});
+  txt(T?'°C':'pH',gx+gw+4,gy+gh+14,12,'#6B7280',true,'left');
+  var ly=gy+gh+38;
+  ctx.fillStyle=c1;ctx.fillRect(px,ly-5,16,5);txt(T?'energía disponible':'cargas correctas',px+22,ly-2,12.5,'#1F2937',true,'left');
+  ctx.fillStyle='#2563EB';ctx.fillRect(px+150,ly-5,16,5);txt('proteína intacta',px+172,ly-2,12.5,'#1F2937',true,'left');
+  ctx.fillStyle='rgba(245,158,11,0.6)';ctx.fillRect(px+282,ly-9,16,12);txt('actividad',px+302,ly-2,12.5,'#1F2937',true,'left');
+  /* qué ha cambiado */
+  var N0=c.N,rows;
+  if(T)rows=[['Estructura',N0>0.9?['la misma','ok']:N0>0.5?['algo deformada','warn']:['destruida','bad']],
+             ['Barrera (Ea)',N0>0.9?['la misma','ok']:N0>0.5?['más alta','warn']:['sin rebajar','bad']],
+             ['Al volver a 37 °C',N0>0.9?['se recupera','ok']:N0>0.5?['solo en parte','warn']:['no se recupera','bad']]];
+  else rows=[['Estructura',N0>0.7?['intacta','ok']:N0>0.3?['algo alterada','warn']:['destruida','bad']],
+             ['Cargas del centro activo',c.fit>0.85?['correctas','ok']:c.fit>0.15?['alteradas','warn']:['muy alteradas','bad']],
+             ['Al volver a pH 7',N0>0.7?['se recupera','ok']:N0>0.3?['solo en parte','warn']:['no se recupera','bad']]];
+  hotT('comp','Qué ha cambiado',px,494,15,'#5B6472');
+  rows.forEach(function(rw,j){var y=506+j*42,k=CHK[rw[1][1]];txt(rw[0],px,y+17,15,'#1F2937',true,'left');pillBox(px+196,y,150,32,rw[1][0],k[0],k[1],14.5);hot(['cEstr',T?'cEa':'cCarg','cRec'][j],px+366,y+16)});
+}
+/* capa de hielo: tinte y cristales (agua congelada, sin movimiento) */
+function iceOverlay(X,Y,W,H,n,k){
+  X=X===undefined?0:X;Y=Y===undefined?0:Y;W=W||640;H=H||640;n=n||26;k=k||1;
+  ctx.save();ctx.fillStyle='rgba(186,222,250,.20)';ctx.fillRect(X,Y,W,H);
+  var r=rng(31),i;for(i=0;i<n;i++){var x=X+20*k+r()*(W-40*k),y=Y+30*k+r()*(H-60*k),s=(7+r()*11)*k;ctx.strokeStyle='rgba(59,130,246,.55)';ctx.lineWidth=2;ctx.beginPath();for(var q=0;q<3;q++){var a=q*Math.PI/3;ctx.moveTo(x-s*Math.cos(a),y-s*Math.sin(a));ctx.lineTo(x+s*Math.cos(a),y+s*Math.sin(a))}ctx.stroke()}
+  ctx.restore();
+}
+function s1Frame(dt){
+  if(S1.view===0)s1Draw2(dt);
+  else if(S1.view===1){s1Update(dt);s1Draw1(dt)}
+  else s1Draw3(dt);
+}
+function s1cLabels(){
+  var f=S1c.f,s=$('s1cs');
+  if(f===0){s.min=-20;s.max=100;$('s1cl').textContent='Temperatura (enzima de mamífero)';$('s1cp0').textContent='Frío (5 °C)';$('s1cp1').textContent='Óptima (37 °C)';$('s1cp2').textContent='Calor (60 °C)';$('s1cp3').textContent='Hielo (−20 °C)';s.value=S1c.T;$('s1csv').textContent=String(S1c.T).replace('-','−')+' °C'}
+  else{s.min=0;s.max=140;$('s1cp3').textContent='pH 2';$('s1cl').textContent='pH (enzima de medio neutro)';$('s1cp0').textContent='pH 5';$('s1cp1').textContent='pH 7';$('s1cp2').textContent='pH 12';s.value=Math.round(S1c.pH*10);$('s1csv').textContent=S1c.pH.toFixed(1).replace('.',',')}
+  sel(['s1cf0','s1cf1'],f);
+}
+function s1cSet(v){
+  if(S1c.f===0){S1c.T=v;$('s1cs').value=v;$('s1csv').textContent=String(v).replace('-','−')+' °C'}
+  else{S1c.pH=v/10;$('s1cs').value=v;$('s1csv').textContent=(v/10).toFixed(1).replace('.',',')}
+  S1c.t=0;S1c.prods=0;
+}
+function s1ViewBuild(){
+  [0,1,2].forEach(function(i){$('s1v'+i).onclick=function(){s1SetView(i)}});
+  $('s1bsl').oninput=function(){S1b.t=this.value/1000};
+  $('s1bre').onclick=v3Reset;$('s1cre').onclick=v3Reset;
+  $('s1cf0').onclick=function(){S1c.f=0;s1cLabels();S1c.t=0;S1c.prods=0};
+  $('s1cf1').onclick=function(){S1c.f=1;s1cLabels();S1c.t=0;S1c.prods=0};
+  $('s1cs').oninput=function(){s1cSet(+this.value)};
+  $('s1cp0').onclick=function(){s1cSet(S1c.f===0?5:50)};
+  $('s1cp1').onclick=function(){s1cSet(S1c.f===0?37:70)};
+  $('s1cp2').onclick=function(){s1cSet(S1c.f===0?60:120)};
+  $('s1cp3').onclick=function(){s1cSet(S1c.f===0?-20:20)};
+  s1cLabels();s1SetView(0);
+}
+
+
+/* ============================================================
+   ESTACIÓN 2 · Energía de activación (estado de transición) y su relación con T y pH
+   ============================================================ */
+var S2={mode:0,u:0.0,playing:false,te:0,T:37,pe:1,pH:7,tick:0,pc:0};
+var HP=[150,62];            /* altura de la barrera (px): sin enzima / con enzima */
+var DX0=90,DXW=500,YS=250,YP=300,UP=0.42,SU=0.124;
+function eaY(u,Hh){var g=Math.exp(-Math.pow((u-UP)/SU,2)),A=Hh+(YP-YS)*sm(UP);return YS+(YP-YS)*sm(u)-A*g}
+function eaCurve(Hh){ctx.beginPath();for(var i=0;i<=100;i++){var u=i/100,x=DX0+u*DXW,y=eaY(u,Hh);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}}
+
+function s2Axes(){
+  ctx.strokeStyle='#1F2937';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(70,52);ctx.lineTo(70,335);ctx.lineTo(610,335);ctx.stroke();
+  txt('Energía',38,195,14,'#1F2937',true,'center',-Math.PI/2);txt('Avance de la reacción',340,353,14,'#1F2937',true);
+  ctx.save();ctx.strokeStyle='#9CA3AF';ctx.lineWidth=1.5;ctx.setLineDash([4,5]);ctx.beginPath();ctx.moveTo(70,YS);ctx.lineTo(610,YS);ctx.moveTo(390,YP);ctx.lineTo(610,YP);ctx.stroke();ctx.restore();
+  txt('Sustratos',130,YS+20,14,'#1F2937',true);txt('Productos',545,YP+20,14,'#1F2937',true);
+  dbl(596,YS+3,596,YP-3,'#1F2937');txt('Energía liberada',588,(YS+YP)/2+1,11.5,'#1F2937',false,'right');
+}
+function s2Diagram(Hh,col){
+  s2Axes();
+  if(Hh<HP[0]-2){ctx.save();ctx.strokeStyle='#9CA3AF';ctx.lineWidth=3;ctx.setLineDash([7,6]);eaCurve(HP[0]);ctx.stroke();ctx.restore();}
+  ctx.strokeStyle=col;ctx.lineWidth=5;ctx.lineJoin='round';eaCurve(Hh);ctx.stroke();
+  var xp=DX0+UP*DXW,yPk=YS-Hh;
+  dbl(xp,YS-3,xp,yPk+3,col);
+  txt('Ea',xp-26,(YS+yPk)/2,19,col,true);
+  ctx.save();ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.setLineDash([5,4]);ctx.beginPath();ctx.arc(xp,yPk,16,0,Math.PI*2);ctx.stroke();ctx.restore();
+  txt('Estado de transición ‡',xp,yPk-30,13.5,'#1F2937',true);
+}
+
+function s2Left(u){
+  var A=[[0.02,0.22,0.22,0],[0.24,0.42,0.05,1],[0.44,0.62,0.32,0]],i,r={pr:0,away:1,th:0,fail:'',ok:false,prods:0,sepP:0};
+  for(i=0;i<3;i++){
+    var a=A[i];
+    if(u>=a[0]&&u<a[1]){
+      var x=(u-a[0])/(a[1]-a[0]);
+      r.th=a[3]?-1.15:0;
+      if(x<0.35)r.away=1-sm(x/0.35);else if(x<0.65){r.away=0;r.pr=a[2]*Math.sin(Math.PI*(x-0.35)/0.3);r.fail=a[3]?'ori':'ene'}else{r.away=sm((x-0.65)/0.35);r.fail=a[3]?'ori':'ene'}
+      return r;
+    }
+  }
+  if(u>=0.64){
+    var y=(u-0.64)/0.36;
+    if(y<0.2){r.away=1-sm(y/0.2)}
+    else{r.away=0;r.pr=sm(seg(y,0.2,0.75));r.ok=true;r.sepP=sm(seg(y,0.75,1))}
+    r.prods=(y>=0.62)?1:0;
+  }
+  return r;
+}
+function s2Right(u){
+  var c=Math.min(2,Math.floor(u*3)),v=u*3-c,r={pr:0,enter:0,exit:0,prods:c+(v>=0.72?1:0),stage:0};
+  if(v<0.22){r.enter=1-sm(v/0.22);r.stage=0}
+  else if(v<0.42){r.pr=0.42*sm((v-0.22)/0.2);r.stage=1}
+  else if(v<0.52){r.pr=0.42;r.stage=2}
+  else if(v<0.72){r.pr=lerp(0.42,1,sm((v-0.52)/0.2));r.stage=3}
+  else{r.pr=1;r.exit=sm((v-0.72)/0.23);r.stage=4}
+  if(u>=0.9999){r.prods=3}
+  return r;
+}
+function eaYm(u,Hh,ys,yp){var g=Math.exp(-Math.pow((u-UP)/SU,2)),A=Hh+(yp-ys)*sm(UP);return ys+(yp-ys)*sm(u)-A*g}
+function s2Mini(ox,oy,Hh,col,pr,withGhost,lines){
+  var x0=ox+62,W=385,ys=oy+205,yp=ys+50,yb=oy+273,i,x,y;
+  ctx.strokeStyle='#1F2937';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(ox+40,oy+8);ctx.lineTo(ox+40,yb);ctx.lineTo(ox+PWD-8,yb);ctx.stroke();
+  txt('Energía',ox+16,oy+140,13.5,'#1F2937',true,'center',-Math.PI/2);txt('Avance de la reacción',ox+250,yb+17,13.5,'#1F2937',true);
+  ctx.save();ctx.strokeStyle='#9CA3AF';ctx.lineWidth=1.5;ctx.setLineDash([4,5]);ctx.beginPath();ctx.moveTo(ox+40,ys);ctx.lineTo(ox+PWD-8,ys);ctx.moveTo(x0+0.55*W,yp);ctx.lineTo(ox+PWD-8,yp);ctx.stroke();ctx.restore();
+  txt('Sustratos',x0+30,ys+17,13,'#1F2937',true);txt('Productos',x0+W-34,yp-13,13,'#1F2937',true);
+  if(withGhost){ctx.save();ctx.strokeStyle='#9CA3AF';ctx.lineWidth=2.5;ctx.setLineDash([7,6]);ctx.beginPath();for(i=0;i<=100;i++){x=x0+i/100*W;y=eaYm(i/100,HP[0],ys,yp);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.stroke();ctx.restore();txt('Ea sin enzima (para comparar)',x0+UP*W,oy+36,12,'#6B7280',false)}
+  ctx.strokeStyle=col;ctx.lineWidth=5;ctx.lineJoin='round';ctx.beginPath();for(i=0;i<=100;i++){x=x0+i/100*W;y=eaYm(i/100,Hh,ys,yp);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.stroke();
+  var xp=x0+UP*W,yPk=ys-Hh;
+  dbl(xp,ys-3,xp,yPk+3,col);txt('Ea',xp-22,(ys+yPk)/2,18,col,true);
+  ctx.save();ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.setLineDash([5,4]);ctx.beginPath();ctx.arc(xp,yPk,13,0,Math.PI*2);ctx.stroke();ctx.restore();
+  txt('Estado de transición ‡',xp,yPk-26,12.5,'#1F2937',true);
+  var ly=withGhost?oy+68:yPk+16;
+  for(i=0;i<lines.length;i++)txt(lines[i][0],xp+34,ly+i*17,lines[i][1],lines[i][2],lines[i][3],'left');
+  var my=eaYm(pr,Hh,ys,yp);circ(x0+pr*W,my,8,'#FACC15','#1F2937',3);
+}
+
+/* ---------- vista 0: dos medios, dos caminos (en 3D) ---------- */
+var PXS=[20,510],PWD=470,FY=58,FH=217,AYM=160,CXM=235;
+var LU=0.95,RA=11;                                   /* tamaño de las moléculas y radio de los átomos */
+var CA=h2r('#F6B26B'),CB=h2r('#8EC5F0'),CC=h2r('#9AD8A4');
+/* posiciones 3D de A, B y C. pox/poy: desplazamiento de A–B al entrar; exitK/sepP: salida y separación de productos */
+function s2Pos(pr,away,th,pox,poy,exitK,sepP,zf){
+  var Ax=-22*LU-20*LU*sm(seg(pr,0.45,1)),dC=lerp(30,24,sm(seg(pr,0.05,0.56)))*LU,d=dC+away*85*LU,dx=Math.cos(th),dy=-Math.sin(th);
+  var A=[Ax+pox*LU-sepP*26*LU-exitK*55*LU,-poy*LU+exitK*90*LU,-zf*30],
+      B=[pox*LU+sepP*13*LU+exitK*35*LU,-poy*LU+exitK*95*LU,-zf*30],
+      C=[d*dx+sepP*13*LU+exitK*35*LU,d*dy+exitK*95*LU,zf*30];
+  return {A:A,B:B,C:C,ts:1-cl(Math.abs(pr-UP)/0.09),ab:1-seg(pr,0.28,0.62),bc:seg(pr,0.22,0.56)};
+}
+function s2Atoms3(o,away,exitK,off){
+  var a=add3(o.A,off),b=add3(o.B,off),c=add3(o.C,off);
+  if(o.ts>0.02)q3s(b,26,[220,38,38],0.42*o.ts);
+  function bond(p1,p2,lv){if(lv<=0.03)return;if(lv>=0.99)q3b(p1,p2,5,'#243B55');else q3b(p1,p2,4,'rgba(36,59,85,'+(0.25+0.6*lv)+')',[6,5])}
+  bond(a,b,o.ab);if(away<0.05||exitK>0)bond(b,c,o.bc);
+  q3s(a,RA,CA);q3s(b,RA,CB);q3s(c,RA,CC);
+  return {A:a,B:b,C:c};
+}
+function s2Lab3(p,s){tag3(p,s,'#10253F',13,0,0)}
+function s2Draw0(dt){
+  v3Update(dt,1.0);
+  var u=S2.u,L=s2Left(u),Rr=s2Right(u),side;
+  txt('La misma reacción, en el mismo medio (citoplasma):  A–B + C  →  A + B–C',500,22,15,'#5B6472',true);
+  for(side=0;side<2;side++){
+    var ox=PXS[side],cx=ox+PWD/2,col=side?'#15803D':'#B91C1C';
+    hotT(side?'e2con':'e2sin',side?'Con enzima':'Sin enzima',cx,44,19,col,'center');
+    ctx.save();rr(ox,FY,PWD,FH,12);ctx.fillStyle='#EEF6FC';ctx.fill();ctx.clip();
+    CAM.cx=cx;CAM.cy=FY+FH*0.60;CAM.s=1.2;
+    var off=[0,0,0],o,gl=0,pr,away,ex=0;
+    water3(15,-195,195,-55,115,-70,70,side?12:7,0.75);
+    if(side){
+      var EO=[0,-42,0];off=[0,-42+0.55*90,0];
+      var gl0=1-cl(Math.abs(Rr.pr-UP)/0.07);if(Rr.stage<1||Rr.stage>3)gl0=0;
+      var wp=ezAt(ezModel(0,false),EO,0.55,{amp:1.6,unf:0,chg:0,adj:Rr.stage>=1&&Rr.stage<=3?1:0},{glow:gl0*0.9,tt:V3.tt});
+      o=s2Pos(Rr.pr,Rr.enter,-0.55,-130*Rr.enter,-70*Rr.enter*1.0,Rr.exit,Rr.exit>0?0.4:0,Rr.enter);
+      pr=Rr.pr;away=Rr.enter;ex=Rr.exit;
+    } else {
+      off=[0,14,0];
+      o=s2Pos(L.pr,L.away,L.th,0,0,0,L.sepP,L.away);
+      pr=L.pr;away=L.away;
+    }
+    var P=s2Atoms3(o,away,ex,off);
+    q3flush();
+    ctx.restore();
+    s2Lab3(P.A,'A');s2Lab3(P.B,'B');s2Lab3(P.C,'C');
+    frame0(ox,FY,PWD,FH,'');
+    if(side){
+      var msg=Rr.stage===0?'Los reactivos entran en el centro activo':Rr.stage===1?'Complejo ES: reactivos sujetos y bien colocados':Rr.stage===2?'Estado de transición ‡':Rr.stage===3?'Se forman los productos':'Salen los productos: enzima libre';
+      txt(msg,cx,FY+FH-16,14,Rr.stage===2?'#B91C1C':'#14532D',true);
+      var mp=pr3(add3(off,[0,28,0]));hot('e2es',mp.x+88,mp.y-52);
+    } else {
+      var m2=L.fail==='ene'?'✕ Energía insuficiente: rebotan':L.fail==='ori'?'✕ Mala orientación: rebotan':L.ok?(L.pr>0.3&&L.pr<0.55?'Estado de transición ‡':L.pr>=0.55?'✓ Esta vez sí: energía y orientación':'Se acercan al azar'):'Se mueven al azar y chocan';
+      txt(m2,cx,FY+FH-16,14,L.fail?'#B91C1C':(L.ok&&L.pr>=0.55?'#14532D':'#4B5563'),true);
+      var cp=pr3(P.C);hot('e2choque',cp.x+40,cp.y-34);
+    }
+    hotT('e2prod','Producto formado: '+(side?Rr.prods:L.prods),ox+PWD-30,FY+18,15,'#14532D','right');
+    var Hh=side?HP[1]:HP[0];
+    var lines=side?[['Ea baja',17,'#15803D',true],['El sustrato ya está colocado:',12.5,'#374151',false],['solo falta subir esta cuesta',12.5,'#374151',false]]:[['Ea alta',17,'#B91C1C',true],['La propia colisión tiene que',12.5,'#374151',false],['traer casi toda esa energía',12.5,'#374151',false]];
+    s2Mini(ox,FY+FH+17,Hh,col,pr,side===1,lines);
+    var cap=side?'Mismos reactivos: reaccionan mucho más deprisa.':'Casi todos los choques no llegan a la cima.';
+    txt(cap,ox+PWD/2,FY+FH+17+273+34,13.5,'#374151',true);
+  }
+  dline(500,40,500,625,'#D5DCE5',2,[6,6]);
+  hint3();
+  var h='<b>Mismo medio, dos caminos.</b> Para convertirse en productos, los reactivos tienen que pasar por el <b>estado de transición ‡</b>: una forma intermedia <b>inestable</b>, con enlaces a medio romper y a medio formar y más energía que sustratos y productos. La energía necesaria para llegar a ‡ es la <b>energía de activación (Ea)</b>.';
+  h+='<br><b>Izquierda (sin enzima):</b> los reactivos chocan al azar; casi siempre no llevan energía suficiente o chocan mal orientados, así que rebotan. La <b>Ea es alta</b>: la reacción es muy lenta.';
+  h+='<br><b>Derecha (con enzima):</b> el centro activo sujeta los reactivos ya colocados (complejo ES) y estabiliza ‡: la <b>Ea es baja</b>. La enzima <b>no aporta energía</b> y la energía liberada es la misma.';
+  setInfo(h);
+  setEq('En un ser vivo la temperatura casi no varía (≈ 37 °C): la reacción no se acelera calentando, sino <b>bajando la Ea con una enzima</b>.');
+}
+
+/* ---------- vistas 1 y 2: efecto de T y pH sobre la Ea ---------- */
+var TMIN=-20,TMAX=100;
+function s2fxT(v){return 90+(v-TMIN)/(TMAX-TMIN)*850}
+function s2Draw1(dt){
+  var e=S2.te,T=S2.T,N=nT(T,e),a=aT(T,e),fz=hielo(T);
+  var Hh=lerp(HP[1],HP[0],gT(T,e));
+  var col=mixc('#15803D','#DC2626',gT(T,e));
+  txt('Energía de activación de la enzima a esta temperatura',340,28,15,'#5B6472',true);
+  s2Diagram(Hh,col);
+  var cold=(N>0.9&&a<0.75);
+  if(cold){txt('Misma barrera (Ea),',500,92,14.5,'#0F766E',true);txt('menos energía para saltarla',500,111,14.5,'#0F766E',true)}
+  s2EnzymePanel(dt,N,String(T).replace('-','−')+' °C',1,fz?'Agua congelada · enzima intacta, inmóvil':(cold?'Enzima intacta · moléculas lentas':null),true,T);
+  var x0=90,x1=940,yB=592,yT=420,i;
+  var fx=s2fxT,fy=function(v){return yB-v*(yB-yT-10)};
+  hotT('e2actT','Actividad de la enzima frente a la temperatura',90,398,15,'#5B6472','left');
+  var lo=-1,hi=-1;for(i=0;i<=240;i++){var v=TMIN+i*0.5;if(aT(v,e)>=0.75){if(lo<0)lo=v;hi=v}}
+  ctx.fillStyle='rgba(147,197,253,.35)';ctx.fillRect(fx(TMIN),yT,fx(0)-fx(TMIN),yB-yT);txt('hielo',(fx(TMIN)+fx(0))/2,yT+14,12.5,'#1E3A8A',true);hot('e2hielo',(fx(TMIN)+fx(0))/2+34,yT+14);
+  ctx.fillStyle='rgba(21,128,61,.16)';ctx.fillRect(fx(lo),yT,fx(hi)-fx(lo),yB-yT);
+  hotT('e2rango','Rango de actuación',(fx(lo)+fx(hi))/2,yB-12,12.5,'#14532D','center');
+  ctx.strokeStyle='#1F2937';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x0,yT-4);ctx.lineTo(x0,yB);ctx.lineTo(x1+8,yB);ctx.stroke();
+  txt('Actividad',38,505,13.5,'#1F2937',true,'center',-Math.PI/2);txt('Temperatura (°C)',515,yB+30,13.5,'#1F2937',true);
+  [-20,0,20,40,60,80,100].forEach(function(t){dline(fx(t),yB,fx(t),yB+5,'#1F2937',2);txt((t<0?'−':'')+Math.abs(t),fx(t),yB+16,12,'#1F2937',false)});
+  var o=1-e;ctx.save();ctx.strokeStyle='#B6C0CC';ctx.lineWidth=2.5;ctx.setLineDash([6,5]);ctx.beginPath();for(i=0;i<=240;i++){var vv=TMIN+i*0.5;if(i===0)ctx.moveTo(fx(vv),fy(aT(vv,o)));else ctx.lineTo(fx(vv),fy(aT(vv,o)))}ctx.stroke();ctx.restore();
+  ctx.strokeStyle='#1D4ED8';ctx.lineWidth=4.5;ctx.beginPath();for(i=0;i<=240;i++){var v2=TMIN+i*0.5;if(i===0)ctx.moveTo(fx(v2),fy(aT(v2,e)));else ctx.lineTo(fx(v2),fy(aT(v2,e)))}ctx.stroke();
+  txt('frío: moléculas lentas,',fx(1),yT+34,12,'#4B5563',false,'left');txt('enzima intacta (misma Ea)',fx(1),yT+49,12,'#4B5563',false,'left');
+  txt('calor: desnaturalización',fx(hi+3),yT+14,12,'#B91C1C',false,'left');
+  dline(fx(T),yB,fx(T),fy(a),'#6B7280',2,[4,4]);circ(fx(T),fy(a),9,'#FACC15','#1F2937',3);
+  txt('Actividad: '+Math.round(a*100)+' %',fx(T)+(T>70?-14:14),fy(a)-16,13.5,'#1F2937',true,T>70?'right':'left');
+  var h;
+  if(fz)h='<b>Agua congelada (por debajo de 0 °C).</b> Las moléculas quedan inmovilizadas en el hielo: el sustrato no puede llegar al centro activo y <b>no hay reacción</b>. La enzima <b>no se daña</b> (su Ea es la misma): al descongelar y calentar, vuelve a trabajar.';
+  else if(N<0.9)h='<b>Calor excesivo.</b> La agitación rompe los enlaces débiles que mantienen la estructura tridimensional: la enzima se <b>desnaturaliza</b>, el centro activo pierde su forma, ya no forma el complejo ES y la <b>Ea vuelve a subir</b> hacia la de la reacción sin enzima. La actividad cae y, en general, no se recupera al enfriar.';
+  else if(a>=0.75)h='<b>Rango de actuación.</b> La enzima está intacta (Ea baja) y las moléculas se mueven lo bastante deprisa como para encontrarse y superar la barrera: actividad máxima o casi.';
+  else h='<b>Frío.</b> La enzima está intacta y su <b>Ea es la misma</b>: la barrera no ha cambiado. Pero las moléculas se mueven más despacio, hay menos encuentros y menos energía disponible para saltarla: <b>misma barrera, menos energía para saltarla</b>. No hay daño: al calentar, se recupera.';
+  setInfo(h);
+  setEq('Calentar mueve más deprisa las moléculas, pero con demasiado calor la enzima se deforma y su <b>Ea vuelve a subir</b>.');
+  hint3();
+}
+function s2Draw2(dt){
+  var e=S2.pe,p=S2.pH,N=nPd(p,PHO[e]),fit=nP(p,PHO[e]),a=aP(p,e),g=gP(p,e);
+  var Hh=lerp(HP[1],HP[0],g);
+  var col=mixc('#15803D','#DC2626',g);
+  txt('Energía de activación de la enzima a este pH',340,28,15,'#5B6472',true);
+  s2Diagram(Hh,col);
+  s2EnzymePanel(dt,N,'pH '+p.toFixed(1).replace('.',','),fit,null,false,p);
+  var x0=90,x1=940,yB=592,yT=420,i;
+  var fx=function(v){return x0+v/14*(x1-x0)},fy=function(v){return yB-v*(yB-yT-10)};
+  hotT('e2actP','Actividad de la enzima frente al pH',90,398,15,'#5B6472','left');
+  var lo=-1,hi=-1;for(i=0;i<=280;i++){var v=i/20;if(aP(v,e)>=0.75){if(lo<0)lo=v;hi=v}}
+  ctx.fillStyle='rgba(21,128,61,.16)';ctx.fillRect(fx(lo),yT,fx(hi)-fx(lo),yB-yT);
+  hotT('e2rango','Rango de actuación',(fx(lo)+fx(hi))/2,yB-12,12.5,'#14532D','center');
+  ctx.strokeStyle='#1F2937';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x0,yT-4);ctx.lineTo(x0,yB);ctx.lineTo(x1+8,yB);ctx.stroke();
+  txt('Actividad',38,505,13.5,'#1F2937',true,'center',-Math.PI/2);txt('pH',515,yB+30,13.5,'#1F2937',true);
+  for(i=0;i<=14;i+=2){dline(fx(i),yB,fx(i),yB+5,'#1F2937',2);txt(i+'',fx(i),yB+16,12,'#1F2937',false)}
+  ctx.save();ctx.strokeStyle='#B6C0CC';ctx.lineWidth=2.5;ctx.setLineDash([6,5]);
+  for(var o=0;o<3;o++){if(o===e)continue;ctx.beginPath();for(i=0;i<=280;i++){var vv=i/20;if(i===0)ctx.moveTo(fx(vv),fy(aP(vv,o)));else ctx.lineTo(fx(vv),fy(aP(vv,o)))}ctx.stroke()}
+  ctx.restore();
+  ctx.strokeStyle='#1D4ED8';ctx.lineWidth=4.5;ctx.beginPath();for(i=0;i<=280;i++){var v2=i/20;if(i===0)ctx.moveTo(fx(v2),fy(aP(v2,e)));else ctx.lineTo(fx(v2),fy(aP(v2,e)))}ctx.stroke();
+  txt('(líneas grises: otras enzimas, con otro pH óptimo)',x1,yT+14,11.5,'#6B7280',false,'right');
+  dline(fx(p),yB,fx(p),fy(a),'#6B7280',2,[4,4]);circ(fx(p),fy(a),9,'#FACC15','#1F2937',3);
+  txt('Actividad: '+Math.round(a*100)+' %',fx(p)+(p>10?-14:14),fy(a)-16,13.5,'#1F2937',true,p>10?'right':'left');
+  var h;
+  if(a>=0.75)h='<b>Rango de actuación.</b> El pH es el adecuado: las cargas de los aminoácidos del centro activo son las correctas, la enzima mantiene su forma, la Ea es baja y la actividad es máxima. El pH óptimo coincide con el lugar donde trabaja la enzima (estómago, intestino, saliva…).';
+  else if(N>0.5)h='<b>Fuera del óptimo.</b> El pH cambia las cargas de los aminoácidos del centro activo: el sustrato se une peor, la barrera efectiva <b>sube</b> (la Ea aumenta) y la actividad baja. La enzima <b>mantiene su forma</b>, así que se recupera al volver al pH óptimo.';
+  else h='<b>pH extremo.</b> Con un pH muy ácido o muy básico se alteran las cargas y los enlaces que mantienen la estructura: la enzima se <b>desnaturaliza</b>, no forma el complejo ES y la <b>Ea vuelve a ser la de la reacción sin enzima</b>.';
+  setInfo(h);
+  setEq(null);
+  hint3();
+}
+/* panel de la enzima en 3D (misma escena que la vista «Temperatura y pH» de la estación 1) */
+function s2EnzymePanel(dt,N,label,fit,status,isT,val){
+  frame0(660,55,330,305,'');
+  hotT('e2enz','La enzima',825,40,15,'#5B6472','center');
+  var fz=isT&&hielo(val),den=N<0.5,a=isT?aT(val,S2.te):aP(val,S2.pe),cond;
+  if(isT)cond={amp:fz?0.12:0.8+3.8*val/100,unf:1-N,chg:0,adj:0,bondk:N,nb:6};
+  else cond={amp:2.2,unf:1-N,chg:N>0.5?1-fit:0,adj:0,bondk:fit*N,nb:6};
+  cond.nb=Math.max(0,Math.round(6*cond.bondk));
+  if(fz)S2.pc=0;else if(den){S2.pc+=dt/3.2;if(S2.pc>1)S2.pc-=1}else{var D=2.8/Math.max(a,0.2);S2.pc+=dt/D;if(S2.pc>=1)S2.pc-=1}
+  v3Update(dt,isT?(fz?0.03:0.3+val/38):1.2);
+  ctx.save();rr(662,57,326,301,12);ctx.clip();
+  CAM.cx=825;CAM.cy=222;CAM.s=0.62;
+  var r=s1Scene(Math.min(1,S2.pc),cond,fz?'free':den?'bounce':'cycle');
+  q3flush();
+  if(r.A&&((!den&&r.show&&r.alpha>0.3)||fz)){tag3(r.A,'A','#fff',14,0,0);tag3(r.B,'B','#fff',14,0,0)}
+  if(fz)iceOverlay(662,57,326,301,10,0.7);
+  ctx.restore();
+  txt(label,825,80,22,'#1F2937',true);
+  var st=status||(N<=0.5?'Enzima desnaturalizada · sin centro activo útil':fit<0.85?'Cargas del centro activo alteradas: encaja peor':N>0.9?'Enzima intacta · forma el complejo ES':'Centro activo algo deformado');
+  txt(st,825,340,12.5,fz?'#1E3A8A':N>0.5?(fit<0.85&&!status?'#B45309':'#14532D'):'#B91C1C',true);
+}
+
+function s2Update(dt){
+  if(S2.mode===0&&S2.playing){S2.u+=dt/26;if(S2.u>=1){S2.u=1;S2.playing=false;$('s2pl').textContent='↻'}$('s2sl').value=Math.round(S2.u*1000)}
+}
+function s2Frame(dt){s2Update(dt);if(S2.mode===0)s2Draw0(dt);else if(S2.mode===1)s2Draw1(dt);else s2Draw2(dt);}
+function s2Mode(m){
+  S2.mode=m;camSet(0.45,0.95);sel(['s2m0','s2m1','s2m2'],m);$('s2a').className='sec'+(m===0?' show':'');$('s2b').className='sec'+(m===1?' show':'');$('s2c').className='sec'+(m===2?' show':'');
+  infoLast='';
+  if(m===0)setLeg(['enz',['#F6B26B','Átomo A'],['#8EC5F0','Átomo B'],['#9AD8A4','Átomo C']]);
+  else setLeg(['enz','sub']);
+}
+function s2Reset(){S2.u=0;S2.playing=true;$('s2pl').textContent='⏸';$('s2sl').value=0;s2Mode(S2.mode)}
+function s2Build(){
+  $('s2m0').onclick=function(){s2Mode(0)};$('s2m1').onclick=function(){s2Mode(1)};$('s2m2').onclick=function(){s2Mode(2)};
+  $('s2sl').oninput=function(){S2.playing=false;S2.u=this.value/1000;$('s2pl').textContent='▶'};
+  $('s2pl').onclick=function(){if(S2.u>=1)S2.u=0;S2.playing=!S2.playing;this.textContent=S2.playing?'⏸':'▶'};
+  $('s2te0').onclick=function(){S2.te=0;sel(['s2te0','s2te1'],0)};$('s2te1').onclick=function(){S2.te=1;sel(['s2te0','s2te1'],1)};sel(['s2te0','s2te1'],0);
+  $('s2t').oninput=function(){S2.T=+this.value;$('s2tv').textContent=String(this.value).replace('-','−')+' °C'};
+  [0,1,2].forEach(function(i){$('s2pe'+i).onclick=function(){S2.pe=i;sel(['s2pe0','s2pe1','s2pe2'],i)}});sel(['s2pe0','s2pe1','s2pe2'],1);
+  $('s2p').oninput=function(){S2.pH=this.value/10;$('s2pv').textContent=(this.value/10).toFixed(1).replace('.',',')};
+}
+
+
+/* ============================================================
+   MOTOR COMÚN · mezcla de reacción con enzimas, sustratos e inhibidores
+   (estaciones 3 «Cinética» y 5 «Inhibidores»)
+   ============================================================ */
+var ELY=470,ES_=0.28,FLY=0.45;
+var ECOL=[['#CDE9FB','#74BDEF','#12418C'],['#FBD3E0','#F38BB0','#9D174D']];
+function labNew(n,Km,S){return {n:n,Km:Km,Ki:25,Ti:1.6,tau:1.4,S:S,I:0,type:0,enz:[],dots:[],inh:[],fx:[],prods:0,addT:0,addI:0,cmp:false}}
+function labSpacing(n){return n<=2?170:n<=4?125:90}
+function labReset(L,n){
+  if(n)L.n=n;L.enz=[];var sp=labSpacing(L.n);
+  for(var i=0;i<L.n;i++){L.enz.push({x:300+(i-(L.n-1)/2)*sp,st:'free',t:1,ev:'',fl:0,from:null,tm:0,w2:1e9,rel:0,g:L.cmp?i%2:0,km:L.cmp?K3[i%2]:undefined,cnt:0});}
+  L.prods=0;L.fx=[];L.dots=[];L.inh=[];labRearm(L);
+  var nd=Math.round(L.S/2.5);for(i=0;i<nd;i++)L.dots.push(labWander());
+  labSyncInh(L,true);
+}
+function labWander(x,y){return {x:x===undefined?rnd(60,540):x,y:y===undefined?rnd(135,400):y,z:rnd(-80,80),vx:rnd(-30,30),vy:rnd(-30,30),vz:rnd(-10,10),ph:rnd(0,6.28),ph2:rnd(-0.7,0.7),a:1}}
+function labSyncInh(L,force){
+  L.inh=[];var ni=L.type>0?Math.round(L.I/5):0;for(var i=0;i<ni;i++)L.inh.push(labWander());
+}
+function labExp(m){return -Math.log(1-Math.random())*m}
+function labArm(L,e){
+  var Km=e.km!==undefined?e.km:L.Km;
+  var wS=L.S>0.05?labExp(L.tau*Km/L.S):1e9;
+  var wI=(L.type>0&&L.I>0.05)?labExp(L.type===3?300/L.I:L.Ti*L.Ki/L.I):1e9;
+  if(wS<=wI){e.ev='S';e.t=wS}else{e.ev='I';e.t=wI}
+}
+function labRearm(L){L.enz.forEach(function(e){if(e.st==='free')labArm(L,e)})}
+function labTake(pool,tx,ty){
+  if(!pool.length)return {x:rnd(60,540),y:rnd(135,200),z:rnd(-60,60)};
+  var bi=0,bd=1e12;pool.forEach(function(d,i){var q=(d.x-tx)*(d.x-tx)+(d.y-ty)*(d.y-ty);if(q<bd){bd=q;bi=i}});
+  return pool.splice(bi,1)[0];
+}
+function labUpdate(L,dt){
+  var i,e;v3Update(dt,1.0);
+  var nd=Math.round(L.S/2.5);L.addT-=dt;
+  if(L.dots.length<nd&&L.addT<=0){L.dots.push(labWander());L.addT=0.18}
+  if(L.dots.length>nd)L.dots.pop();
+  var ni=L.type>0?Math.round(L.I/5):0;L.addI-=dt;
+  if(L.inh.length<ni&&L.addI<=0){L.inh.push(labWander());L.addI=0.18}
+  if(L.inh.length>ni)L.inh.pop();
+  [L.dots,L.inh].forEach(function(pool){pool.forEach(function(d){
+    d.vx+=rnd(-1,1)*dt*260;d.vy+=rnd(-1,1)*dt*260;var sp=Math.hypot(d.vx,d.vy);if(sp>55){d.vx*=55/sp;d.vy*=55/sp}
+    d.vz+=rnd(-1,1)*dt*120;if(d.vz>16)d.vz=16;if(d.vz<-16)d.vz=-16;d.z+=d.vz*dt;if(d.z>85){d.z=85;d.vz=-Math.abs(d.vz)}if(d.z<-85){d.z=-85;d.vz=Math.abs(d.vz)}
+    d.x+=d.vx*dt;d.y+=d.vy*dt;if(d.x<55){d.x=55;d.vx=Math.abs(d.vx)}if(d.x>545){d.x=545;d.vx=-Math.abs(d.vx)}if(d.y<135){d.y=135;d.vy=Math.abs(d.vy)}if(d.y>405){d.y=405;d.vy=-Math.abs(d.vy)}
+    if(d.a<1)d.a=Math.min(1,d.a+dt*2);
+  })});
+  for(i=L.fx.length-1;i>=0;i--){var f=L.fx[i];f.y+=f.vy*dt;f.a-=dt*0.8;if(f.a<=0)L.fx.splice(i,1)}
+  L.enz.forEach(function(e){
+    if(e.st==='free'){
+      e.t-=dt;
+      if(e.t<=0){
+        if(e.ev==='S'){e.from=labTake(L.dots,e.x,ELY);e.st='flyS'}
+        else if(e.ev==='I'){e.from=labTake(L.inh,e.x,ELY);e.st='flyI'}
+        else e.t=1;
+        e.fl=FLY;
+      }
+    } else if(e.st==='flyS'||e.st==='flyI'){
+      e.fl-=dt;
+      if(e.fl<=0){
+        if(e.st==='flyS'){e.st='es';e.tm=0;e.w2=(L.type===2&&L.I>0.05)?labExp(L.Ti*L.Ki/L.I):1e9}
+        else if(L.type===3){e.st='dead'}
+        else{e.st='ei';e.tm=0}
+      }
+    } else if(e.st==='es'){
+      e.tm+=dt;
+      if(L.type===2&&e.tm>=e.w2&&e.w2<L.tau){e.st='ei';e.tm=0;L.dots.push(labWander(e.x,ELY-30)); }
+      else if(e.tm>=L.tau){L.prods++;e.cnt++;L.fx.push({x:e.x,y:ELY-14,vy:-46,a:1});e.st='free';labArm(L,e);L.dots.push(labWander());L.dots[L.dots.length-1].a=0}
+    } else if(e.st==='ei'){
+      e.tm+=dt;
+      if(e.tm>=L.Ti){e.st='free';if(L.type>0){var w=labWander(e.x,ELY-30);L.inh.push(w)}labArm(L,e)}
+    }
+  });
+}
+function labBusy(L,g){var c=0;L.enz.forEach(function(e){if((g===undefined||e.g===g)&&(e.st==='es'||e.st==='flyS'))c++});return c}
+function labTot(L,g){var c=0;L.enz.forEach(function(e){if(g===undefined||e.g===g)c++});return c}
+function labProd(L,g){var c=0;L.enz.forEach(function(e){if(g===undefined||e.g===g)c+=e.cnt||0});return c}
+function labDead(L){var c=0;L.enz.forEach(function(e){if(e.st==='dead')c++});return c}
+function labMeter(x,y,w,label,occ,tot,col){
+  txt(label,x,y,16,'#1F2937',true,'left');
+  var by=y+14,bh=18,seg_=w/tot,i;
+  for(i=0;i<tot;i++){ctx.fillStyle=i<occ?col:'#E5E9EF';rr(x+i*seg_+1,by,seg_-2,bh,5);ctx.fill();ctx.strokeStyle='#1F2937';ctx.lineWidth=1.5;ctx.stroke()}
+}
+/* ---------- mezcla de reacción en 3D ---------- */
+var ORG=h2r('#F59E0B'),ORG2=h2r('#B45309'),PINK=h2r('#F7C6D8'),PROD=h2r('#4CC02F'),PROD2=h2r('#3FA524');
+var LAB3={sc:0.5,sp:100,ey:-125};
+function labLayout(L){
+  var n=L.n;LAB3.sc=n<=2?0.8:n<=4?0.52:0.38;LAB3.sp=n<=2?250:n<=4?172:128;LAB3.ey=-90-LAB3.sc*40;
+  LAB3.k=LAB3.sp/labSpacing(n);
+}
+function lab3w(L,x,y,z){   /* coordenadas del plano de la mezcla -> mundo */
+  var h=(405-y)/270;return [(x-300)*LAB3.k,LAB3.ey+(LAB3.sc*170)+h*170,(z||0)*1.0];
+}
+function labMol(c,az,el,r,colA,colB,al,link){return dumb3(c,az,el,2*r,r,colA,colB,al,link)}
+function labDraw(L,title){
+  var i,tt=V3.tt;labLayout(L);
+  var sc=LAB3.sc,rm=Math.max(8.5,21*sc),Pk=[0,128*sc,0];
+  frame0(30,100,540,430,title);
+  ctx.save();rr(31,101,538,428,12);ctx.clip();
+  var fl=ctx.createLinearGradient(0,100,0,530);fl.addColorStop(0,'#F3F8FD');fl.addColorStop(1,'#E2EDF8');ctx.fillStyle=fl;ctx.fillRect(30,100,540,430);
+  CAM.cx=300;CAM.cy=352;CAM.s=Math.min(1.25,515/((L.n-1)*LAB3.sp+2*158*sc+40));CAM.cy=372-8*(6-L.n);
+  /* suelo */
+  var hw=(L.n-1)*LAB3.sp/2+120;floor3(-hw,hw,-110,110,LAB3.ey-LAB3.sc*140,'rgba(190,214,236,.55)');
+  /* sustratos libres */
+  L.dots.forEach(function(d){var c=lab3w(L,d.x,d.y,d.z);labMol(c,d.ph+tt*0.4,d.ph2,rm*0.9,PURP,PURP2,d.a)});
+  L.inh.forEach(function(d){
+    var c=lab3w(L,d.x,d.y,d.z);
+    if(L.type===2){q3s(c,rm*1.15,ORG,d.a);q3s(c,rm*0.55,ORG2,d.a)}
+    else labMol(c,d.ph+tt*0.4,d.ph2,rm*0.9,ORG,ORG2,d.a,'#7C2D12')
+  });
+  /* enzimas */
+  var showBar=false;
+  L.enz.forEach(function(e){
+    var Z=ezModel(0,true),off=[(e.x-300)*LAB3.k,LAB3.ey,0],glow=0,gray=0,bc=(L.cmp&&e.g)?PINK:BODYC,adj=0;
+    var S0=[off[0],off[1]+90*sc,0],q;
+    if(e.st==='es'){q=e.tm/L.tau;glow=seg(q,0.25,0.4)*(1-seg(q,0.6,0.75));adj=1}
+    if(e.st==='dead')gray=0.85;
+    if(e.st==='ei'&&L.type===2){gray=0.3;adj=-0.0}
+    ezAt(Z,off,sc,{amp:1.1,unf:0,chg:(e.st==='ei'&&L.type===2)?1:0,adj:adj},{bc:bc,gray:gray,glow:glow,ph:e.x*0.01});
+    if(e.st==='es'){
+      q=e.tm/L.tau;
+      if(q<0.65)labMol(S0,0.1,0.15,rm,PURP,PURP2,1,'#3B2A4A');
+      else{var f=(q-0.65)/0.35;labMol([S0[0],S0[1]+f*8,0],0.1,0.15,rm*(1+0.08*f),PROD,PROD2,1,'#2F7A1B');0}
+    }
+    if(e.st==='ei'){
+      if(L.type===1)labMol(S0,0.1,0.15,rm,ORG,ORG2,1,'#7C2D12');
+      else if(L.type===2){var sp=[off[0]+150*sc,off[1]+55*sc,0];q3s(sp,rm*1.2,ORG);q3s(sp,rm*0.55,ORG2)}
+    }
+    if(e.st==='dead'){labMol(S0,0.1,0.15,rm,ORG,ORG2,1,'#7C2D12');q3s([S0[0]+rm,S0[1],0],rm*0.5,[220,38,38])}
+    if(e.st==='flyS'||e.st==='flyI'){
+      var u=sm(1-e.fl/FLY),a0=lab3w(L,e.from.x,e.from.y,e.from.z),tg=(e.st==='flyI'&&L.type===2)?[off[0]+150*sc,off[1]+55*sc,0]:S0,c=mix3(a0,tg,u),r2=lerp(rm*0.9,rm,u);
+      if(e.st==='flyS')labMol(c,0.3+u,0.15,r2,PURP,PURP2,1);
+      else if(L.type===2){q3s(c,rm*1.2,ORG);q3s(c,rm*0.55,ORG2)}
+      else labMol(c,0.3+u,0.15,r2,ORG,ORG2,1,'#7C2D12');
+    }
+    if(L.cmp)e.__pp=pr3([off[0],off[1]-LAB3.sc*150,0]);
+  });
+  L.fx.forEach(function(f){
+    var e0=L.enz.reduce(function(b,e){return Math.abs(e.x-f.x)<Math.abs(b.x-f.x)?e:b},L.enz[0]);
+    var c=[(f.x-300)*LAB3.k,LAB3.ey+sc*128+rm*1.5+(ELY-14-f.y)*0.9,0];
+    labMol(c,V3.tt+f.x,0.3,rm*0.9,PROD,PROD2,Math.max(0,f.a),'#2F7A1B');
+  });
+  q3flush();
+  /* etiquetas del grupo en la comparación */
+  if(L.cmp)L.enz.forEach(function(e){if(e.__pp)txt(e.g?'2':'1',e.__pp.x,e.__pp.y+10,17,ECOL[e.g][2],true)});
+  ctx.restore();
+  /* leyenda con marcadores */
+  hotT(L.nameId||'l3mix','Mezcla de reacción',50,122,13,'#6B7280');
+  hotT('l3enz','Enzima',210,122,13,'#2B4C80');hotT('l3sub','Sustrato',300,122,13,'#7E3A8F');hotT('l3pro','Producto',400,122,13,'#2F7A1B');
+  if(L.type>0)hotT('l3inh','Inhibidor',500,122,13,'#B45309');
+  hint3();
+  if(L.cmp){
+    var o1=labBusy(L,0),o2=labBusy(L,1);
+    labMeter(45,548,240,'Enzima 1 ocupadas: '+o1+' de '+labTot(L,0),o1,labTot(L,0),'#2563EB');
+    labMeter(45,590,240,'Enzima 2 ocupadas: '+o2+' de '+labTot(L,1),o2,labTot(L,1),'#DB2777');
+    txt('Producto: '+labProd(L,0),555,566,15,'#2563EB',true,'right');txt('Producto: '+labProd(L,1),555,606,15,'#BE185D',true,'right');
+  } else {
+    var bz=labBusy(L),dd=labDead(L);
+    labMeter(45,548,330,'Enzimas ocupadas: '+bz+' de '+L.n+(dd?'   ·   inactivadas: '+dd:''),bz,L.n,bz/L.n>0.75?'#B91C1C':bz/L.n>0.3?'#CA8A04':'#15803D');
+    hot('l3ocup',392,548);
+    txt('Producto formado: '+L.prods,555,566,16,'#14532D',true,'right');
+  }
+}
+
+/* ---------- gráfica velocidad frente a [S] ---------- */
+var GX0=655,GX1=965,GY0=470,GYT=130,VMX=6.5;
+function gxs(s){return GX0+s/100*(GX1-GX0)}
+function gyv(v){return GY0-v/VMX*(GY0-GYT)}
+function vcur(V,K,s){return V*s/(K+s)}
+function labAxes(title,id){
+  txt(title,810,84,15,'#5B6472',true);if(id){ctx.font='700 15px "Segoe UI",Arial';hot(id,810+ctx.measureText(title).width/2+18,84)}
+  ctx.strokeStyle='#1F2937';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(GX0,GYT-8);ctx.lineTo(GX0,GY0);ctx.lineTo(GX1+10,GY0);ctx.stroke();
+  txt('Velocidad',618,300,13.5,'#1F2937',true,'center',-Math.PI/2);txt('Concentración de sustrato [S]',810,GY0+26,13.5,'#1F2937',true);
+}
+function labCurve(V,K,col,lw,dash){
+  var i,x,y;ctx.save();ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.lineJoin='round';if(dash)ctx.setLineDash(dash);ctx.beginPath();
+  for(i=0;i<=100;i++){x=gxs(i);y=gyv(vcur(V,K,i));if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}
+  ctx.stroke();ctx.restore();
+}
+function labDot(V,K,S){var vs=vcur(V,K,S);dline(gxs(S),GY0,gxs(S),gyv(vs),'#6B7280',2,[4,4]);dline(GX0,gyv(vs),gxs(S),gyv(vs),'#6B7280',2,[4,4]);circ(gxs(S),gyv(vs),9,'#FACC15','#1F2937',3)}
+function labGraph(Vc,Kc,colC,Vg,Kg,colG,S,showHalf,lblC,lblG){
+  labAxes('Velocidad de reacción frente a [S]','l3graf');
+  var i,x,y;
+  if(Vg){labCurve(Vg,Kg,colG,3,[7,6]);
+    dline(GX0,gyv(Vg),GX1,gyv(Vg),colG,1.5,[3,5]);dline(gxs(Kg),GY0,gxs(Kg),gyv(Vg/2),colG,1.5,[3,5]);txt('Km',gxs(Kg),GY0+11,12,colG,true);
+    if(lblG)txt(lblG,GX1-2,gyv(vcur(Vg,Kg,100))+24,11.5,colG,true,'right')}
+  dline(GX0,gyv(Vc),GX1,gyv(Vc),colC,2,[5,5]);txt('Vmax',GX0+6,gyv(Vc)-10,13,colC,true,'left');
+  if(showHalf){dline(GX0,gyv(Vc/2),gxs(Kc),gyv(Vc/2),colC,2,[3,4]);dline(gxs(Kc),gyv(Vc/2),gxs(Kc),GY0,colC,2,[3,4]);txt('½ Vmax',GX0+6,gyv(Vc/2)-9,12,colC,true,'left');circ(gxs(Kc),gyv(Vc/2),5,colC);txt('Km',gxs(Kc),GY0+11,12.5,colC,true)}
+  labCurve(Vc,Kc,colC,5);
+  if(lblC)txt(lblC,gxs(100)-4,gyv(vcur(Vc,Kc,100))+24,11.5,colC,true,'right');
+  labDot(Vc,Kc,S);
+}
+
+/* ---------- Estación 3 · Cinética ---------- */
+var L3=labNew(4,15,12),S3={nsel:1,ksel:0,view:0};
+var N3=[2,4,6],K3=[15,45];
+var ZN=[
+  {n:'[S] BAJA',s:'casi todas las enzimas libres',c:'#15803D',t:'t1'},
+  {n:'[S] MEDIA',s:'cada vez menos enzimas libres',c:'#B45309',t:'t2'},
+  {n:'SATURACIÓN',s:'casi todas ocupadas',c:'#B91C1C',t:'t3'}
+];
+function s3Zone(S,Km){var fo=S/(Km+S);return fo<0.3?0:fo<0.75?1:2}
+function s3Kmw(h){var e=$('s3kmw');if(h){if(e.innerHTML!==h)e.innerHTML=h;e.className='kmw show'}else e.className='kmw'}
+function s3Frame(dt){
+  labUpdate(L3,dt);
+  if(S3.view===0)s3View0();else s3View1();
+}
+function s3View0(){
+  labDraw(L3,'Cantidad de enzima y sustrato');
+  var Vc=L3.n,Kc=L3.Km,Vg=L3.n,Kg=L3.Km===15?45:15,S=L3.S;
+  // bandas de color según el grado de ocupación
+  var b1=Kc*0.43,b2=Kc*3,zc=['rgba(21,128,61,.14)','rgba(180,83,9,.15)','rgba(185,28,28,.14)'];
+  ctx.fillStyle=zc[0];ctx.fillRect(gxs(0),GYT-8,gxs(Math.min(100,b1))-gxs(0),GY0-GYT+8);
+  if(b1<100){ctx.fillStyle=zc[1];ctx.fillRect(gxs(b1),GYT-8,gxs(Math.min(100,b2))-gxs(b1),GY0-GYT+8)}
+  if(b2<100){ctx.fillStyle=zc[2];ctx.fillRect(gxs(b2),GYT-8,gxs(100)-gxs(b2),GY0-GYT+8)}
+  labGraph(Vc,Kc,'#1D4ED8',Vg,Kg,'#9CA3AF',S,true,Kc===15?'Km baja':'Km alta',Kc===15?'Km alta':'Km baja');
+  var z=s3Zone(S,Kc),Z=ZN[z];
+  if(S<2){ctx.save();rr(645,98,330,28,8);ctx.fillStyle='#6B7280';ctx.fill();ctx.restore();txt('SIN SUSTRATO · no hay reacción',810,112,14,'#fff',true)}
+  else{ctx.save();rr(645,98,330,28,8);ctx.fillStyle=Z.c;ctx.fill();ctx.restore();txt(Z.n+' · '+Z.s,810,112,14,'#fff',true);hot('l3zona',965,112)}
+  // leyenda de bandas
+  var lx=655;[['baja','#15803D'],['media','#B45309'],['saturación','#B91C1C']].forEach(function(q,i){ctx.fillStyle=q[1];ctx.fillRect(lx,520,12,12);txt(q[0],lx+17,527,12,'#1F2937',true,'left');lx+=i===0?62:i===1?72:0});
+  txt(Kc===15?'Km baja = mucha afinidad: llega a ½ Vmax con poco sustrato':'Km alta = poca afinidad: necesita mucho más sustrato',810,552,12.5,'#1F2937',true);
+  txt('Km: la [S] a la que la velocidad es ½ Vmax',810,570,12.5,'#5B6472',false);hot('l3km',968,570);
+  var atKm=Math.abs(S-Kc)<=2;
+  s3Kmw(atKm?'<b>[S] = Km.</b> Justo la mitad de las enzimas están ocupadas y la velocidad es <b>½ Vmax</b>.':'');
+  var h,fo=S/(Kc+S);
+  if(S<2)h='<span class="tag" style="background:#6B7280">SIN SUSTRATO</span> No hay reacción: las enzimas esperan libres. Sube la concentración de sustrato.';
+  else if(z===0)h='<span class="tag t1">[S] BAJA</span> Casi todas las enzimas están <b>libres</b> y van encontrando sustrato: la velocidad crece <b>casi en línea recta</b> con [S].';
+  else if(z===1)h='<span class="tag t2">[S] MEDIA</span> Cada vez hay <b>menos enzimas libres</b>: la curva se va <b>aplanando</b>. Cuando [S] = Km, la mitad de las enzimas están ocupadas y la velocidad es ½ Vmax.';
+  else h='<span class="tag t3">SATURACIÓN</span> Casi todas las enzimas están <b>ocupadas</b>: añadir más sustrato ya no aumenta la velocidad, que se acerca a la <b>Vmax</b>.';
+  h+='<br><span style="font-size:12.5px;color:#5B6472">Más enzima ⇒ mayor Vmax. Cambia la afinidad y compara las dos curvas (la gris es la otra afinidad).</span>';
+  setInfo(h);
+}
+function s3View1(){
+  labDraw(L3,'Dos enzimas en la misma mezcla');
+  var S=L3.S,n=3;VMX=3.6;
+  labAxes('Velocidad de cada enzima frente a [S]');
+  var c1='#2563EB',c2='#DB2777';
+  dline(GX0,gyv(n),GX1,gyv(n),'#6B7280',1.5,[3,5]);txt('Vmax (igual en las dos)',GX0+6,gyv(n)-10,12.5,'#6B7280',true,'left');
+  [[K3[0],c1,'Enzima 1: Km baja'],[K3[1],c2,'Enzima 2: Km alta']].forEach(function(q,i){
+    var K=q[0],col=q[1];
+    dline(GX0,gyv(n/2),gxs(K),gyv(n/2),col,1.5,[3,4]);dline(gxs(K),gyv(n/2),gxs(K),GY0,col,2,[3,4]);circ(gxs(K),gyv(n/2),5,col);txt('Km',gxs(K),GY0+11,12.5,col,true);
+    labCurve(n,K,col,5);
+  });
+  var v1=vcur(n,K3[0],S),v2=vcur(n,K3[1],S);
+  [[v1,c1],[v2,c2]].forEach(function(q){circ(gxs(S),gyv(q[0]),8,'#FACC15',q[1],3.5)});
+  dline(gxs(S),GY0,gxs(S),gyv(Math.max(v1,v2)),'#6B7280',2,[4,4]);
+  txt('Enzima 1 (mucha afinidad)',GX1-4,gyv(vcur(n,K3[0],100))+24,11.5,c1,true,'right');txt('Enzima 2 (poca afinidad)',GX1-4,gyv(vcur(n,K3[1],100))+24,11.5,c2,true,'right');
+  txt('A la misma [S], la enzima con Km baja',810,530,12.5,'#1F2937',true);txt('está más ocupada y va más deprisa.',810,548,12.5,'#1F2937',true);hot('l3km2',968,548);
+  VMX=6.5;
+  var occ1=Math.round(S/(S+K3[0])*100),occ2=Math.round(S/(S+K3[1])*100);
+  var atK=Math.abs(S-K3[0])<=2?1:Math.abs(S-K3[1])<=2?2:0;
+  s3Kmw(atK===1?'<b>[S] = Km de la enzima 1.</b> La enzima 1 está al 50 % de ocupación y va a ½ Vmax; la enzima 2 todavía no.':atK===2?'<b>[S] = Km de la enzima 2.</b> La enzima 2 llega ahora al 50 % de ocupación; la enzima 1 ya está más saturada.':'');
+  var h='<b>Dos enzimas, el mismo sustrato.</b> Con [S] = '+S+', la <span style="color:#2563EB;font-weight:700">enzima 1</span> (Km baja, mucha afinidad) tiene teóricamente ≈ '+occ1+' % de sus moléculas ocupadas y la <span style="color:#BE185D;font-weight:700">enzima 2</span> (Km alta, poca afinidad) ≈ '+occ2+' %. Con [S] baja la enzima 1 ya trabaja; la 2 necesita mucho más sustrato para llegar a la misma velocidad. Las dos alcanzan la misma Vmax si hay la misma cantidad de enzima.';
+  setInfo(h);
+}
+function s3View(v){
+  S3.view=v;sel(['s3v0','s3v1'],v);L3.cmp=(v===1);
+  $('s3a').className='sec'+(v===0?' show':'');$('s3c').className='sec'+(v===0?' show':'');$('s3d').className='sec'+(v===1?' show':'');
+  if(v===0){L3.Km=K3[S3.ksel];labReset(L3,N3[S3.nsel]);setLeg(['enz','sub','pro'])}
+  else{labReset(L3,6);setLeg([['#74BDEF','Enzima 1 (Km baja)'],['#F38BB0','Enzima 2 (Km alta)'],'sub','pro'])}
+  infoLast='';s3Kmw('');
+}
+function s3Reset(){s3View(S3.view)}
+function s3Build(){
+  sel(['s3n0','s3n1','s3n2'],S3.nsel);sel(['s3k0','s3k1'],S3.ksel);
+  [0,1,2].forEach(function(i){$('s3n'+i).onclick=function(){S3.nsel=i;sel(['s3n0','s3n1','s3n2'],i);labReset(L3,N3[i])}});
+  [0,1].forEach(function(i){$('s3k'+i).onclick=function(){S3.ksel=i;sel(['s3k0','s3k1'],i);L3.Km=K3[i];labRearm(L3)}});
+  $('s3v0').onclick=function(){s3View(0)};$('s3v1').onclick=function(){s3View(1)};
+  function setS(v){$('s3s').value=v;L3.S=v;$('s3sv').textContent=v;labRearm(L3)}
+  $('s3s').oninput=function(){L3.S=+this.value;$('s3sv').textContent=this.value;labRearm(L3)};
+  $('s3km').onclick=function(){setS(L3.Km)};$('s3km1').onclick=function(){setS(K3[0])};$('s3km2').onclick=function(){setS(K3[1])};
+  $('s3rs').onclick=function(){L3.prods=0;L3.enz.forEach(function(e){e.cnt=0})};
+  L3.Km=K3[0];labReset(L3,N3[1]);
+}
+
+/* ---------- Estación 5 · Inhibidores ---------- */
+var L5=labNew(6,20,30),S5={show:[0,1,0,0]};L5.nameId='l5mix';
+var KIT=[25,25,40,25];
+var S5C=['#1D4ED8','#C2410C','#7E22CE','#B91C1C'],S5N=['sin inhibidor','con inhibidor competitivo','con inhibidor no competitivo','con inhibidor irreversible'];
+function s5Curve(t){
+  var n=L5.n,K=L5.Km,V=n,I=L5.I;
+  if(t===1)K=L5.Km*(1+I/25);else if(t===2)V=n/(1+I/40);else if(t===3)V=(L5.type===3)?n*(1-labDead(L5)/n):n/(1+I/25);
+  return {V:V,K:K};
+}
+function s5Frame(dt){
+  labUpdate(L5,dt);labDraw(L5,'Mezcla de reacción con inhibidor');
+  var t=L5.type,i,base=s5Curve(0);
+  labAxes('Velocidad de reacción frente a [S]','l5graf');
+  var I0=L5.I;
+  dline(GX0,gyv(base.V),GX1,gyv(base.V),S5C[0],1.5,[3,5]);txt('Vmax',GX0+6,gyv(base.V)-10,13,S5C[0],true,'left');
+  dline(gxs(base.K),GY0,gxs(base.K),gyv(base.V/2),S5C[0],1.5,[3,4]);txt('Km',gxs(base.K),GY0+11,12.5,S5C[0],true);
+  for(i=1;i<=3;i++){
+    if(!S5.show[i])continue;
+    var c=s5Curve(i);
+    labCurve(c.V,c.K,S5C[i],4.5,i===3?[9,6]:null);
+    if(i===1&&I0>1){dline(gxs(c.K),GY0,gxs(c.K),gyv(c.V/2),S5C[1],1.5,[3,4]);txt('Km′',gxs(c.K),GY0+11,12,S5C[1],true)}
+    if(i===2&&I0>1){dline(GX0,gyv(c.V),GX1,gyv(c.V),S5C[2],1.5,[3,5])}
+  }
+  labCurve(base.V,base.K,S5C[0],5);
+  labDot(base.V,base.K,L5.S);
+  if(t>0&&S5.show[t]){var ca=s5Curve(t),vs=vcur(ca.V,ca.K,L5.S);circ(gxs(L5.S),gyv(vs),8,'#FACC15',S5C[t],3.5)}
+  // leyenda de curvas
+  var ly=394,items=[[0,'sin inhibidor']];for(i=1;i<=3;i++)if(S5.show[i])items.push([i,S5N[i].replace('con inhibidor ','')]);
+  items.forEach(function(q,j){var y=ly+j*22;dline(790,y,820,y,S5C[q[0]],4,q[0]===3?[7,5]:null);txt(q[1],826,y,12.5,S5C[q[0]],true,'left');hot('l5c'+q[0],960,y)});
+  if(S5.show[2]&&S5.show[3])txt('No competitivo e irreversible: misma curva.',810,520,12.5,'#7E22CE',true);
+  if(S5.show[2]&&S5.show[3])txt('Se distinguen retirando el inhibidor.',810,538,12.5,'#7E22CE',true);
+  setLeg(t===3?['enz','sub','pro','ora',['#9CA3AF','Enzima inactivada']]:t>0?['enz','sub','pro','ora']:['enz','sub','pro']);
+  var h;
+  if(t===0)h='<b>Sin inhibidor en la mezcla.</b> Curva normal: sube, se aplana y alcanza la Vmax. Elige un tipo de inhibidor para ver qué ocurre en la mezcla y activa las curvas que quieras comparar en la gráfica.';
+  else if(t===1)h='<b>Inhibidor competitivo.</b> Se parece al sustrato y se une al <b>centro activo</b>: compite con él. Si añades mucho sustrato, desplaza al inhibidor y se alcanza <b>la misma Vmax</b>; solo hace falta más sustrato (la <b>Km aumenta</b>). Es reversible.';
+  else if(t===2)h='<b>Inhibidor no competitivo.</b> Se une a <b>otro lugar</b> de la enzima y deforma el centro activo: el sustrato ya no se une bien. Añadir sustrato no lo soluciona: la <b>Vmax baja</b> y la Km no cambia. Es reversible.';
+  else h='<b>Inhibidor irreversible.</b> Se une al centro activo con un <b>enlace covalente permanente</b>: la enzima queda inactivada. No se recupera ni con más sustrato ni retirando el inhibidor; la Vmax baja a medida que se inactivan más enzimas.';
+  setInfo(h);
+}
+function s5Enter(){infoLast=''}
+function s5Refresh(){[1,2,3].forEach(function(i){$('s5c'+i).className=S5.show[i]?'on':''})}
+function s5Type(t){
+  L5.type=t;L5.Ki=KIT[t];sel(['s5t0','s5t1','s5t2','s5t3'],t);
+  if(t>0){S5.show[t]=1;s5Refresh()}
+  L5.enz.forEach(function(e){if(e.st==='ei'||e.st==='dead'||e.st==='flyI')e.st='free'});
+  labSyncInh(L5);labRearm(L5);
+}
+function s5Build(){
+  sel(['s5t0','s5t1','s5t2','s5t3'],0);
+  [0,1,2,3].forEach(function(i){$('s5t'+i).onclick=function(){s5Type(i)}});
+  [1,2,3].forEach(function(i){$('s5c'+i).onclick=function(){S5.show[i]=S5.show[i]?0:1;s5Refresh()}});
+  $('s5s').oninput=function(){L5.S=+this.value;$('s5sv').textContent=this.value;labRearm(L5)};
+  $('s5i').oninput=function(){L5.I=+this.value;$('s5iv').textContent=this.value;labRearm(L5)};
+  $('s5mx').onclick=function(){$('s5s').value=100;L5.S=100;$('s5sv').textContent='100';labRearm(L5)};
+  $('s5wash').onclick=function(){$('s5i').value=0;L5.I=0;$('s5iv').textContent='0';labRearm(L5)};
+  $('s5rs').onclick=function(){labReset(L5,6);labSyncInh(L5)};
+  L5.I=+$('s5i').value;L5.S=+$('s5s').value;labReset(L5,6);s5Refresh();
+}
+
+
+/* ============================================================
+   ESTACIÓN 5 · Cofactores y coenzimas (3D)
+   ============================================================ */
+var S6={cof:1,vit:1,t:0,playing:true};
+var W6={sc:0.95,eo:[0,-40,0],trc:[-310,150,40],trs:[300,165,0]};
+function s6Box(x,y,w,h,title,lines,on,id){
+  ctx.save();rr(x,y,w,h,12);ctx.fillStyle=on?'#FFF7E6':'#F8FAFC';ctx.fill();ctx.lineWidth=on?3.5:1.5;ctx.strokeStyle=on?'#B45309':'#CBD5E1';ctx.stroke();ctx.restore();
+  txt(title,x+16,y+24,17,on?'#7C2D12':'#94A3B8',true,'left');
+  if(id)hot(id,x+w-24,y+22);
+  lines.forEach(function(l,i){txt(l,x+16,y+52+i*22,13.5,on?'#1F2937':'#94A3B8',on,'left')});
+}
+function s6Frame(dt){
+  v3Update(dt,1.0);
+  if(S6.playing){S6.t+=dt/10;if(S6.t>=1){S6.t=1;S6.playing=false;$('s6pl').textContent='↻'}$('s6sl').value=Math.round(S6.t*1000)}
+  var t=S6.t,coen=S6.cof===2,ion=S6.cof===1,ok=ion||(coen&&S6.vit===1),sc=W6.sc,EO=W6.eo,Z=ezModel(0,false);
+  var TRC=W6.trc,TRS=W6.trs,slot=add3(EO,[-48*sc,96*sc,0]),sb=add3(EO,[18*sc,104*sc,0]);
+  CAM.cx=500;CAM.cy=305;CAM.s=0.92;
+  var h=ok?sm(seg(t,0.15,0.28))*(ion?1:(1-sm(seg(t,0.85,1.0)))):0;
+  var glow=ok?seg(t,0.46,0.52)*(1-seg(t,0.6,0.66)):0;
+  ezAt(Z,EO,sc,{amp:1.3,unf:0,chg:0,adj:ok?h*0.5:0},{gray:1-h,glow:glow});
+  /* hueco del cofactor (si no está ocupado) */
+  var co=null;
+  if(ok){
+    var arrive=sm(seg(t,0.02,0.2)),leave=coen?sm(seg(t,0.8,1.0)):0,cp=mix3(TRC,slot,arrive);
+    if(leave>0)cp=mix3(slot,TRC,leave);
+    co={p:cp,mod:coen?seg(t,0.48,0.58):0,at:arrive>0.9&&leave<0.1};
+  }
+  if(!co||!co.at)q3s(slot,18*sc,[190,205,222],0.35);
+  /* cofactor */
+  if(co){
+    var cp2=co.p;
+    if(ion){
+      var pulse=seg(t,0.44,0.5)*(1-seg(t,0.66,0.72));
+      if(pulse>0)q3s(cp2,34,[252,211,77],0.45*pulse);
+      q3s(cp2,18,AMB)
+    } else {
+      var cc=mixR([251,193,90],[228,87,46],co.mod);
+      q3b(add3(cp2,[-12,0,0]),add3(cp2,[12,0,0]),9,'#8A4F00');q3s(add3(cp2,[-12,0,0]),14,cc);q3s(add3(cp2,[12,0,0]),14,cc)
+    }
+  }
+  /* vitamina (solo coenzima) */
+  if(coen){
+    if(S6.vit===1){var vp=add3(TRC,[-70,0,0]);q3s(vp,17,[253,232,176]);q3b(add3(vp,[22,0,0]),add3(TRC,[-26,0,0]),3,'#8A4F00')}
+    else q3s(add3(TRC,[-70,0,0]),17,[225,228,232],0.7)
+  }
+  /* sustrato */
+  var sp=null,col='p',rs=15;
+  if(ok){
+    var a=sm(seg(t,0.3,0.46));
+    if(t<0.3)sp=TRS;
+    else if(t<0.62){sp=add3(mix3(TRS,sb,a),[0,90*Math.sin(Math.PI*a),0]);if(t>=0.56)col='g'}
+    else{var b=sm(seg(t,0.62,0.8));sp=mix3(sb,add3(sb,[0,190,0]),b);col='g'}
+    if(coen&&t>=0.3&&t<0.6){
+      var hp=sm(seg(t,0.48,0.6));
+      [-1,1].forEach(function(o){var hq=mix3(add3(sp,[o*16,26,0]),slot,hp);q3s(hq,8,AMB)})
+    }
+  } else {
+    var f=seg(t,0.3,0.9),pl=add3(sb,[0,90,0]);
+    if(t<0.3)sp=TRS;
+    else if(f<0.4){var u=sm(f/0.4);sp=add3(mix3(TRS,pl,u),[0,60*Math.sin(Math.PI*u),0])}
+    else if(f<0.6)sp=mix3(pl,add3(sb,[0,52,0]),sm((f-0.4)/0.2));
+    else{var u3=sm((f-0.6)/0.4);sp=mix3(add3(sb,[0,52,0]),TRS,u3)}
+  }
+  if(sp)dumb3(sp,0.1,0.15,2*rs,rs,col==='g'?PROD:PURP,col==='g'?PROD2:PURP2,1,col==='g'?'#2F7A1B':'#3B2A4A');
+  /* fondo de los dos recuadros de entrada */
+  q3flush();
+  /* etiquetas */
+  var tc=pr3(TRC),ts=pr3(TRS),tsl=pr3(slot);
+  hotT('c6cof','Cofactor',tc.x,tc.y-62,15,'#2B4C80','center');
+  if(S6.cof===0)txt('nada',tc.x,tc.y+8,14,'#9AA3B0',false);
+  if(coen){
+    if(S6.vit===1){txt('Vit B (dieta)',tc.x-70*tc.f/0.92*0.92,tc.y+40,12,'#6B4300',true);txt('coenzima',tc.x,tc.y+40,12,'#6B4300',false)}
+    else{var vq=pr3(add3(TRC,[-70,0,0]));redX(vq.x,vq.y,14,0.9);txt('falta la vitamina:',vq.x+30,tc.y+40,12.5,'#B91C1C',true);txt('no se forma coenzima',vq.x+30,tc.y+57,12.5,'#B91C1C',true)}
+  }
+  hotT('c6sub','Sustrato',ts.x,ts.y-62,15,'#7E3A8F','center');
+  if(co&&co.at){tag3(co.p,ion?'Mg²⁺':(co.mod>0.5?'NADH':'NAD⁺'),'#3B2300',ion?13:12,ion?0:0,ion?0:-30)}
+  else if(co&&!co.at)tag3(co.p,ion?'Mg²⁺':(co.mod>0.5?'NADH':'NAD⁺'),'#3B2300',12,0,-30);
+  if(!co||!co.at)txt('hueco del cofactor',tsl.x-30,tsl.y+78,11.5,'#2B4C80',false,'right');
+  txt(h>0.5?'Holoenzima (activa)':'Apoenzima (parte proteica)',500,462,17,h>0.5?'#14532D':'#4B5563',true);
+  hot('c6holo',500+(h>0.5?112:135),462);
+  txt('apoenzima + cofactor = holoenzima',500,484,13,'#6B7280',false);
+  if(S6.cof===0&&t>0.5&&t<0.9){var rp=pr3(add3(sb,[0,52,0]));redX(rp.x,rp.y,28,seg(t,0.5,0.58)*(1-seg(t,0.82,0.9)))}
+  if(!ok&&S6.cof!==0&&t>0.5&&t<0.9){var rp2=pr3(add3(sb,[0,52,0]));redX(rp2.x,rp2.y,28,seg(t,0.5,0.58)*(1-seg(t,0.82,0.9)))}
+  if(ion&&ok&&t>0.4&&t<0.8)txt('el ion ayuda a colocar y polarizar el sustrato, y no cambia',500,80,14.5,'#8A4F00',true);
+  if(coen&&ok&&t>=0.46&&t<0.66)txt('la coenzima recoge los H del sustrato: NAD⁺ → NADH',500,80,14.5,'#8A4F00',true);
+  if(coen&&ok&&t>0.85)txt('la coenzima se regenera en otra reacción (NADH → NAD⁺)',500,80,14.5,'#8A4F00',true);
+  s6Box(20,505,310,125,'Ion metálico',['Cofactor inorgánico (Mg²⁺, Fe²⁺, Cu²⁺…)','Interviene en la catálisis','Al terminar, queda igual'],ion,'c6ion');
+  s6Box(340,505,330,125,'Coenzima',['Cofactor orgánico, derivado de una','vitamina B (de la dieta)','Se modifica: NAD⁺ → NADH','y se regenera en otra reacción'],coen,'c6coen');
+  if(coen){
+    var act=S6.vit===1?8:2;
+    CAM.cx=832;CAM.cy=585;CAM.s=1;var q;
+    var Zl=ezModel(0,true);
+    withCam(0,0.35,function(){for(q=0;q<8;q++){var on=q<act;ezAt(Zl,[(q-3.5)*37,0,0],0.095,{amp:0.6},{gray:on?0:1,ph:q})}
+    q3flush()});
+    txt('Enzimas de la célula que usan esta coenzima',832,508,12.5,'#5B6472',true);hot('c6pop',990,508);
+    txt('Activas: '+act+' de 8',832,625,15,act===8?'#14532D':'#B91C1C',true);
+    if(S6.vit===0)txt('el metabolismo se resiente',832,538,13,'#B91C1C',true);
+  } else {
+    ctx.save();rr(690,505,290,125,12);ctx.fillStyle='#F8FAFC';ctx.fill();ctx.strokeStyle='#CBD5E1';ctx.lineWidth=1.5;ctx.stroke();ctx.restore();
+    txt('Apoenzima + cofactor',835,540,15,'#475569',true);txt('= holoenzima',835,562,15,'#475569',true);txt('Sin el cofactor, la enzima no funciona',835,596,12.5,'#6B7280',false);
+  }
+  hint3();
+  var msg;
+  if(S6.cof===0)msg='<b>Sin cofactor.</b> La parte proteica sola (la <b>apoenzima</b>) no puede catalizar: el sustrato se acerca, pero no hay reacción. Algunas enzimas necesitan un componente <b>no proteico</b>, el <b>cofactor</b>, para funcionar.';
+  else if(ion)msg='<b>Ion metálico</b> (Fe²⁺, Cu²⁺, Mg²⁺, Mn²⁺, K⁺…). Al unirse a la apoenzima forma la <b>holoenzima</b>, ya activa. El cofactor interviene en la catálisis (ayuda a colocar y polarizar el sustrato) y, al terminar, tanto el ion como la enzima <b>quedan intactos</b>.';
+  else if(S6.vit===0)msg='<b>Déficit de vitamina B.</b> Muchas coenzimas derivan de vitaminas, sobre todo del grupo B, que el organismo no fabrica en cantidad suficiente. Sin la vitamina no hay coenzima: las enzimas que dependen de ella se quedan como apoenzima y <b>el metabolismo falla</b> (de ahí las enfermedades por déficit vitamínico).';
+  else msg='<b>Coenzima</b> (cofactor orgánico: NAD⁺, FAD, coenzima A…), derivada de una vitamina de la dieta. Se une a la apoenzima y forma la holoenzima. A diferencia del ion, <b>se modifica en la reacción</b>: el NAD⁺ recoge los H del sustrato y pasa a NADH, que después se regenera en otra reacción y se reutiliza.';
+  setInfo(msg);
+  setLeg([['#E1E6EC','Apoenzima (inactiva)'],['#74BDEF','Holoenzima (activa)'],['#F59E0B','Cofactor'],LEGC.sub,LEGC.pro]);
+}
+function s6Restart(){S6.t=0;S6.playing=true;$('s6pl').textContent='⏸';$('s6sl').value=0}
+function s6Refresh(){sel(['s6c0','s6c1','s6c2'],S6.cof);sel(['s6v0','s6v1'],S6.vit===1?1:0);var v=S6.cof===2;$('s6vl').style.display=v?'':'none';$('s6v1').parentNode.style.display=v?'':'none'}
+function s6Build(){
+  [0,1,2].forEach(function(i){$('s6c'+i).onclick=function(){S6.cof=i;s6Refresh();s6Restart()}});
+  $('s6v1').onclick=function(){S6.vit=1;s6Refresh();s6Restart()};$('s6v0').onclick=function(){S6.vit=0;s6Refresh();s6Restart()};
+  $('s6sl').oninput=function(){S6.playing=false;S6.t=this.value/1000;$('s6pl').textContent='▶'};
+  $('s6pl').onclick=function(){if(S6.t>=1)S6.t=0;S6.playing=!S6.playing;this.textContent=S6.playing?'⏸':'▶'};
+  s6Refresh();
+}
+
+/* ============================================================
+   ESTACIÓN 6 · Alosterismo (3D)
+   ============================================================ */
+var S7={view:0,eff:0,c:60,cyc:0,dec:false,okc:true,form:0,k:0,dock:0,last:1,pop:[],k2:1,hi:0,cmpT:0};
+var W7={sc:0.95,eo:[-60,-70,0],efx:[360,150,0]};
+function s7P(){return S7.eff===0?0.5:S7.eff===1?0.5+0.48*S7.c/100:0.5-0.48*S7.c/100}
+function s7Init(){S7.pop=[];for(var i=0;i<12;i++)S7.pop.push({on:Math.random()<0.5,k:0.5,t:rnd(1,4)})}
+/* esfera efectora con signo */
+function s7Eff3(p,sign,al){q3s(p,19,sign>0?AMB:h2r('#EA580C'),al===undefined?1:al)}
+function s7EffTag(p,sign){tag3(p,sign>0?'+':'−','#fff',22,0,0)}
+function s7Site(EO,sc){return add3(EO,[150*sc,55*sc,0])}
+function s7Frame(dt){
+  v3Update(dt,1.0);
+  if(S7.view===1){s7Cmp(dt);return}
+  var p=s7P(),sc=W7.sc,EO=W7.eo,Z=ezModel(0,false);
+  S7.cyc+=dt/6;
+  if(S7.cyc>=1){S7.cyc-=1;S7.dec=false;if(S7.eff===0)S7.form=Math.random()<0.5?0:1}
+  S7.dock+=((S7.eff>0?1:0)-S7.dock)*Math.min(1,dt*2.2);
+  if(S7.eff>0&&S7.dock>0.9)S7.form=S7.eff===1?0:1;
+  S7.k+=(S7.form-S7.k)*Math.min(1,dt*4);
+  var u=S7.cyc;
+  if(u>=0.25&&!S7.dec){S7.dec=true;S7.okc=S7.k<0.5}
+  var ok=S7.okc,kk=S7.k;
+  CAM.cx=420;CAM.cy=290;CAM.s=0.95;
+  var gl=(ok&&u>0.4&&u<0.62)?0.9:0;
+  ezAt(Z,EO,sc,{amp:1.3,unf:0,chg:0,adj:0,shut:kk},{gray:kk*0.8,glow:gl});
+  var site=s7Site(EO,sc),sg=S7.eff>0?(S7.last=(S7.eff===1?1:-1)):S7.last,dk=sm(S7.dock);
+  /* sitio alostérico (aro punteado) */
+  q3s(site,26,[252,230,180],0.3);
+  var tray=W7.efx,effp=mix3(tray,site,dk);
+  if(S7.eff===0&&dk<0.02)q3s(tray,19,[225,228,232],0.45);
+  else s7Eff3(effp,sg);
+  /* sustrato */
+  var S0=add3(EO,[0,90*sc,0]),from=[-380,150,40],above=add3(EO,[0,240*sc,0]),sp=null,col='p',rs=15;
+  if(u<0.25)sp=mix3(from,above,sm(u/0.25));
+  else if(ok){
+    if(u<0.4)sp=mix3(above,S0,sm((u-0.25)/0.15));
+    else if(u<0.58){sp=S0;if(u>0.5)col='g'}
+    else if(u<0.85){var c=sm((u-0.58)/0.27);sp=mix3(S0,add3(S0,[0,180,0]),c);col='g'}
+  } else {
+    var pl=add3(EO,[0,150*sc,0]);
+    if(u<0.4)sp=mix3(above,pl,sm((u-0.25)/0.15));
+    else if(u<0.7)sp=mix3(pl,from,sm((u-0.4)/0.3));
+  }
+  if(sp)dumb3(sp,0.1,0.15,2*rs,rs,col==='g'?PROD:PURP,col==='g'?PROD2:PURP2,1,col==='g'?'#2F7A1B':'#3B2A4A');
+  q3flush();
+  if(!ok&&u>0.38&&u<0.7){var rp=pr3(add3(EO,[0,150*sc,0]));redX(rp.x,rp.y,26,seg(u,0.38,0.46)*(1-seg(u,0.6,0.7)))}
+  if(S7.eff>0||dk>0.05)s7EffTag(effp,sg);
+  var cs=pr3(add3(EO,[0,100*sc,0])),ss=pr3(site),ts=pr3(tray);
+  lab3i(add3(EO,[-30*sc,130*sc,0]),'centro activo',-120,-70,'#2B4C80',14,'s7ca');
+  lab3i(site,'sitio alostérico',90,-70,'#8A4F00',14,'s7sit');
+  hotT('s7efs','efectores',ts.x,ts.y-48,13,'#5B6472','center');
+  if(S7.eff===0&&dk<0.02)txt('ninguno',ts.x,ts.y+36,12,'#9CA3AF',false);
+  var act=kk<0.35,ina=kk>0.65;
+  txt(act?'forma ACTIVA':ina?'forma INACTIVA':'cambiando de forma…',420,92,22,act?'#14532D':ina?'#B91C1C':'#4B5563',true);
+  hot('s7form',420+(act?95:ina?110:130),92);
+  txt(S7.eff===0?'Sin efector: la enzima pasa de una forma a otra':S7.eff===1?'Con el activador unido, se queda en la forma activa':'Con el inhibidor unido, se queda en la forma inactiva',420,118,13.5,'#5B6472',false);
+  /* población */
+  frame0(40,490,920,140,'');
+  txt('Muchas moléculas de la misma enzima en la célula: cuántas están activas depende de la cantidad de efector',500,506,13.5,'#5B6472',true);hot('s7pop',958,506);
+  var n=0,i,Zl=ezModel(0,true);
+  CAM.cx=500;CAM.cy=572;CAM.s=0.9;
+  withCam(0,0.35,function(){for(i=0;i<12;i++){
+    var q=S7.pop[i];q.t-=dt;if(q.t<=0){q.on=Math.random()<p;q.t=rnd(1.6,4.2)}
+    q.k+=((q.on?0:1)-q.k)*Math.min(1,dt*5);if(q.on)n++;
+    ezAt(Zl,[(i-5.5)*66,0,0],0.17,{amp:0.6,shut:q.k},{gray:q.k*0.8,ph:i});
+  }
+  q3flush()});
+  txt('Activas: '+n+' de 12',230,611,17,'#1F2937',true);
+  ctx.fillStyle='#E5E9EF';ctx.fillRect(520,602,300,18);ctx.fillStyle='#15803D';ctx.fillRect(520,602,300*p,18);ctx.strokeStyle='#1F2937';ctx.lineWidth=2;ctx.strokeRect(520,602,300,18);
+  txt('actividad ≈ '+Math.round(p*100)+' %',420,611,15,'#1F2937',true);
+  hint3();
+  var msg;
+  if(S7.eff===0)msg='<b>Sin efector.</b> Una enzima alostérica puede adoptar dos formas: una <b>activa</b> (centro activo abierto al sustrato) y otra <b>inactiva</b>. Sin efector coexisten las dos: unas veces el sustrato entra y otras rebota. Añade un activador y un inhibidor.';
+  else if(S7.eff===1)msg='<b>Efector activador.</b> Se une a un lugar <b>distinto del centro activo</b> (el sitio alostérico) y <b>estabiliza la forma activa</b>: el centro activo queda abierto y el sustrato entra. Es <b>reversible</b>: si se retira el efector, vuelve a haber de las dos formas.';
+  else msg='<b>Efector inhibidor.</b> Se une al sitio alostérico y <b>estabiliza la forma inactiva</b>: el centro activo cambia de forma y el sustrato no encaja. Es un mecanismo <b>rápido y reversible</b> (por ejemplo, el producto final de una ruta puede frenar la primera enzima de esa ruta).';
+  setInfo(msg);
+  setLeg(['enz','sub','pro',['#F59E0B','Efector activador'],['#EA580C','Efector inhibidor']]);
+}
+/* vista 2: alostérico frente a competitivo */
+function s7Cmp(dt){
+  S7.cmpT+=dt/5;if(S7.cmpT>=1)S7.cmpT-=1;
+  var u=S7.cmpT,sc=0.62,Z=ezModel(0,false),X=[-135,135],i;
+  frame0(30,70,460,350,'');frame0(510,70,460,350,'');
+  txt('Inhibidor competitivo',260,90,18,'#475569',true);hot('s7cmpA',400,90);
+  txt('Efector alostérico inhibidor',740,90,18,'#475569',true);hot('s7cmpB',905,90);
+  var a=u<0.4?sm(u/0.4):u<0.7?1:1-sm((u-0.7)/0.3);
+  [0,1].forEach(function(k){
+    ctx.save();rr(k?511:31,71,458,348,12);ctx.clip();
+    CAM.cx=k?740:260;CAM.cy=290;CAM.s=1.0;
+    var EO=[0,-55,0];
+    ezAt(Z,EO,sc,{amp:1.1,unf:0,chg:0,adj:0,shut:k?1:0},{gray:k?0.8:0});
+    if(k===0)dumb3(add3(EO,[0,90*sc,0]),0.1,0.15,30,15,ORG,ORG2,1,'#7C2D12');
+    else{var st=s7Site(EO,sc);s7Eff3(st,-1);q3s(st,28,[252,230,180],0.25)}
+    var sp=add3(EO,[0,(150+(1-a)*90)*sc+20,0]);
+    dumb3(sp,0.1,0.15,28,14,PURP,PURP2,1,'#3B2A4A');
+    q3flush();
+    var xa=seg(u,0.4,0.5)*(1-seg(u,0.62,0.7));
+    if(xa>0){var rp=pr3(add3(EO,[0,150*sc,0]));redX(rp.x,rp.y,22,xa)}
+    if(k===1)tag3(s7Site(EO,sc),'−','#fff',20,0,0);
+    ctx.restore();
+  });
+  txt('inhibidor: ocupa el centro activo',260,402,13.5,'#8A4F00',true);
+  txt('efector en OTRO sitio: el centro activo se cierra',740,402,13.5,'#B91C1C',true);
+  var L=[['Se une al centro activo','Se une al sitio alostérico (otro lugar)'],['No cambia la forma de la enzima','Cambia la forma del centro activo'],['Con mucho sustrato se supera (lo desplaza)','Más sustrato no lo soluciona']];
+  var hi=S7.hi;
+  [0,1].forEach(function(k){
+    var bx=k?510:30,on=(hi===k);
+    ctx.save();rr(bx,436,460,184,12);ctx.fillStyle=on?'#FFF7E6':'#F8FAFC';ctx.fill();ctx.lineWidth=on?3.5:1.5;ctx.strokeStyle=on?'#B45309':'#CBD5E1';ctx.stroke();ctx.restore();
+    txt(k?'Alostérico':'Competitivo',bx+18,460,18,on?'#7C2D12':'#475569',true,'left');
+    for(i=0;i<3;i++)txt('• '+L[i][k],bx+18,494+i*34,14.5,'#1F2937',false,'left');
+    txt(k?'Es reversible: se revierte al retirar el efector':'Es reversible: se revierte al retirar el inhibidor',bx+18,600,13,'#5B6472',false,'left');
+  });
+  hint3();
+  var h=hi===0?'<b>Inhibidor competitivo.</b> Se parece al sustrato y <b>ocupa el centro activo</b>: sustrato e inhibidor compiten por el mismo sitio. No cambia la forma de la enzima, así que con mucho sustrato se puede superar.'
+    :'<b>Efector alostérico.</b> No se une al centro activo, sino a un <b>sitio distinto</b>, y al unirse <b>cambia la forma</b> de la enzima (y de su centro activo). Por eso el sustrato ya no encaja, aunque haya mucho: no es una competencia por el mismo sitio.';
+  setInfo(h);
+  setLeg(['enz','sub',['#F59E0B','Inhibidor competitivo'],['#EA580C','Efector alostérico']]);
+}
+function s7View(v){S7.view=v;sel(['s7v0','s7v1'],v);$('s7a').className='sec'+(v===0?' show':'');$('s7b').className='sec'+(v===1?' show':'');infoLast=''}
+function s7Build(){
+  sel(['s7e0','s7e1','s7e2'],0);
+  [0,1,2].forEach(function(i){$('s7e'+i).onclick=function(){S7.eff=i;sel(['s7e0','s7e1','s7e2'],i);S7.cyc=0;S7.dec=false}});
+  $('s7c').oninput=function(){S7.c=+this.value;$('s7cv').textContent=this.value};
+  $('s7v0').onclick=function(){s7View(0)};$('s7v1').onclick=function(){s7View(1)};
+  $('s7k0').onclick=function(){S7.hi=0;sel(['s7k0','s7k1'],0)};$('s7k1').onclick=function(){S7.hi=1;sel(['s7k0','s7k1'],1)};
+  sel(['s7k0','s7k1'],0);
+  s7Init();
+}
+
+
+/* ============================================================
+   VENTANAS DE INFORMACIÓN: marcadores «i» sobre el dibujo + ventana con imagen y apartados
+   ============================================================ */
+var POP={open:false,id:null,t:0,gofn:null};
+function hot(id,x,y,pre){
+  var p=0.5+0.5*Math.sin(performance.now()/450);
+  ctx.save();ctx.globalAlpha=0.22+0.22*p;circ(x,y,13+4*p,'#F59E0B');ctx.restore();
+  circ(x,y,10,'#FBBF24','#7C2D12',2);txt('i',x,y+1,14,'#3B1D00',true);
+  S1.hits.push({x:x-17,y:y-17,w:34,h:34,fn:function(){if(pre)pre();popOpen(id)}});
+}
+/* texto a la izquierda con su marcador al lado */
+function hotT(id,s,x,y,size,col,al){
+  txt(s,x,y,size,col,true,al||'left');
+  ctx.font='700 '+size+'px "Segoe UI",Arial';var w=ctx.measureText(s).width;
+  hot(id,(al==='right'?x-w-18:al==='center'?x+w/2+18:x+w+18),y);
+}
+function popOpen(id){
+  var d=INFO[id];if(!d)return;
+  POP.open=true;POP.id=id;POP.t=0;
+  var P=typeof d.pts==='function'?d.pts():d.pts,g=d.go?d.go():null,h='';
+  $('popt').textContent=typeof d.t==='function'?d.t():d.t;
+  P.forEach(function(p,i){h+='<div class="pr"><b class="pk'+(i%4)+'">'+p[0]+'</b><span>'+p[1]+'</span></div>'});
+  $('popb').innerHTML=h;
+  $('popcv').style.display=d.img?'block':'none';
+  $('popg').style.display=g?'block':'none';if(g){$('popg').textContent=g.l;POP.gofn=g.fn}
+  $('pop').className='pop show';
+}
+function popClose(){POP.open=false;$('pop').className='pop'}
+function popDraw(){
+  var d=INFO[POP.id];if(!d||!d.img)return;
+  var pc=$('popcv').getContext('2d'),sv=ctx;ctx=pc;pc.setTransform(2,0,0,2,0,0);pc.clearRect(0,0,520,200);
+  try{iBg();d.img()}catch(e){window.__err=e;console.error(e)}
+  ctx=sv;
+}
+function popBuild(){
+  $('popx').onclick=popClose;$('popc').onclick=popClose;
+  $('popg').onclick=function(){var f=POP.gofn;popClose();if(f)f()};
+  $('pop').addEventListener('pointerdown',function(e){if(e.target===$('pop'))popClose()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&POP.open)popClose()});
+}
+
+/* ---------- imágenes (lienzo 520 x 200) ---------- */
+function iBg(){ctx.fillStyle='#F5F8FB';ctx.fillRect(0,0,520,200)}
+function iAt(x,y,r,col,lab,tc,al){
+  var c=typeof col==='string'?h2r(col):col,s=r*1.09;
+  ctx.save();if(al!==undefined)ctx.globalAlpha=al;ctx.drawImage(sprite(c),x-s,y-s,2*s,2*s);ctx.restore();
+  if(lab)txt(lab,x,y+1,Math.round(r*0.95),tc||'#fff',true);
+}
+function iLn(x1,y1,x2,y2,col,w,dash,al){ctx.save();ctx.globalAlpha=al===undefined?1:al;ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineCap='round';if(dash)ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.restore()}
+function iTag(x,y,w,s,fg,bg,size){ctx.save();rr(x,y,w,26,13);ctx.fillStyle=bg;ctx.fill();ctx.restore();txt(s,x+w/2,y+14,size||13,fg,true)}
+var RC=['plus','plus','apol','n','cat','n','polar','minus','minus'],PUR='#A863B8';
+/* centro activo en corte: c = {x,y,s,closed,unf,chg,sub:{A,B,col,bond,dash},bonds,cat} (coordenadas relativas al centro del hueco) */
+function iPocket(c){
+  var s=c.s||1,R=48*(1-0.14*(c.closed||0)),u=c.unf||0,i,th,rj=rng(7),bc=mixR(BODYC,BROWN,Math.min(1,u*1.2)),W=[];
+  ctx.save();ctx.translate(c.x,c.y);ctx.scale(s,s);
+  [[R+56,22,21,-0.55,1.55],[R+30,20,15,-0.35,1.35]].forEach(function(L){
+    for(i=0;i<L[2];i++){
+      th=Math.PI*(L[3]+(L[4]-L[3])*i/(L[2]-1));
+      var jx=(rj()-0.5)*u*70,jy=(rj()-0.5)*u*70;
+      iAt(L[0]*Math.cos(th)+jx+u*Math.cos(th)*26,L[0]*Math.sin(th)+jy+u*Math.sin(th)*26,L[1],bc);
+    }
+  });
+  for(i=0;i<9;i++){
+    th=i*Math.PI/8;var role=RC[i],col=h2r(ROLEC[role]);
+    if(role==='n')col=bc;else if(role==='plus'||role==='minus')col=mixR(col,[222,226,232],c.chg||0);
+    var wx=R*Math.cos(th)+u*Math.cos(th)*34+(rj()-0.5)*u*40,wy=R*Math.sin(th)+u*Math.sin(th)*34+(rj()-0.5)*u*40;
+    W.push([wx,wy,role]);iAt(wx,wy,13,col);
+  }
+  var sb=c.sub;
+  if(sb){
+    var A=sb.A,B=sb.B,al=c.bonds||0;
+    if(al>0.02)W.forEach(function(w){
+      var t=w[2];if(t==='n'||t==='cat')return;
+      var P=(t==='minus'||t==='polar')?A:B;iLn(w[0],w[1],P[0],P[1],t==='apol'?'#CA8A04':t==='polar'?'#0EA5E9':'#7C3AED',3,[4,4],al);
+    });
+    if((c.cat||0)>0.02){var cw=W[4];iLn(cw[0],cw[1],(A[0]+B[0])/2,(A[1]+B[1])/2,'#0F766E',4,null,c.cat)}
+    if(sb.bond!==false)iLn(A[0],A[1],B[0],B[1],sb.red?'#B91C1C':'#3B2A4A',8,sb.dash?[9,6]:null);
+    iAt(A[0],A[1],15,sb.col||PUR,'A');iAt(B[0],B[1],15,sb.col||PUR,'B');
+    if(sb.cg){iAt(A[0],A[1],15,'#4CC02F','A');iAt(B[0],B[1],15,'#4CC02F','B')}
+  }
+  ctx.restore();
+}
+/* fases del ciclo: k = 0 unión, 1 ajuste, 2 catálisis, 3 liberación */
+function iStage(k,x,y,s){
+  var c={x:x||260,y:y||74,s:s||1};
+  if(k===0){c.sub={A:[-17,-26],B:[17,-26]};c.bonds=0.8;c.closed=0}
+  else if(k===1){c.sub={A:[-17,18],B:[17,18]};c.bonds=1;c.closed=1}
+  else if(k===2){c.sub={A:[-27,18],B:[27,18],dash:true,red:true};c.bonds=1;c.closed=1;c.cat=1}
+  else{c.sub={A:[-48,-62],B:[48,-62],bond:false,cg:true};c.bonds=0;c.closed=0.2}
+  iPocket(c);
+  if(k===2){ctx.save();arrow(c.x-50*c.s,c.y+18*c.s,c.x-86*c.s,c.y+18*c.s,'#B91C1C',4);arrow(c.x+50*c.s,c.y+18*c.s,c.x+86*c.s,c.y+18*c.s,'#B91C1C',4);ctx.restore()}
+  return c;
+}
+/* perfil de energía: c = {hl:'ts'|'ea'|null, dot:x(0..1)} */
+function iEn(c){
+  var x0=60,y0=20,w=400,h=140;
+  ctx.save();ctx.strokeStyle='#1F2937';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x0,y0-4);ctx.lineTo(x0,y0+h);ctx.lineTo(x0+w+8,y0+h);ctx.stroke();ctx.restore();
+  txt('energía',x0-8,y0+4,12,'#6B7280',false,'right');if(!c.noX)txt('avance de la reacción →',x0+w,y0+h+16,12,'#6B7280',false,'right');
+  function cv_(K,col,wd,dash){ctx.save();ctx.strokeStyle=col;ctx.lineWidth=wd;if(dash)ctx.setLineDash(dash);ctx.beginPath();for(var j=0;j<=60;j++){var x=j/60,y=eInt(K,x);j?ctx.lineTo(x0+x*w,y0+h-y*h):ctx.moveTo(x0+x*w,y0+h-y*h)}ctx.stroke();ctx.restore()}
+  cv_(EGH,'#9CA3AF',2.5,[7,5]);cv_(EKN,'#035A96',4);
+  var yt=y0+h-eInt(EKN,0.5)*h,yg=y0+h-1.0*h,ys=y0+h-0.58*h;
+  txt('sin enzima',x0+0.5*w+16,yg+2,12.5,'#6B7280',true,'left');txt('con enzima',x0+0.5*w+60,yt+18,12.5,'#035A96',true,'left');
+  txt('S',x0+8,ys-14,14,'#4B5563',true);txt('P',x0+w-8,y0+h-0.24*h-14,14,'#4B5563',true);
+  if(c.hl==='ts'){ctx.save();ctx.shadowColor='rgba(245,158,11,.9)';ctx.shadowBlur=16;circ(x0+0.5*w,yt,11,'#F59E0B','#7C2D12',2.5);ctx.restore();txt('estado de transición ‡',x0+0.5*w-20,yt-22,14,'#B91C1C',true,'right')}
+  if(c.hl==='ea'){
+    var xa=x0+0.5*w;
+    dbl(x0+0.18*w-6,y0+h-0.0*h-0,x0+0.18*w-6,y0+h-0,'#fff');
+    arrow(x0+0.34*w,y0+h-eInt(EKN,0.18)*h,x0+0.34*w,yt+4,'#035A96',3);txt('Ea con enzima',x0+0.34*w-6,(yt+y0+h-eInt(EKN,0.18)*h)/2,12.5,'#035A96',true,'right');
+    arrow(x0+0.62*w,y0+h-eInt(EKN,0.18)*h,x0+0.62*w,yg+4,'#6B7280',3);txt('Ea sin enzima',x0+0.62*w+8,(yg+y0+h-eInt(EKN,0.18)*h)/2-10,12.5,'#6B7280',true,'left');
+  }
+  if(c.dot!==undefined){var xr=c.dot;circ(x0+xr*w,y0+h-eInt(EKN,xr)*h,9,'#F59E0B','#7C2D12',2.5)}
+}
+function iSubCl(s,cx,cy,sc,tags){
+  var A=SUBG[s].map(function(a){return {x:a.p[0],y:a.p[1],r:a.r,ch:a.ch}});
+  ctx.save();ctx.strokeStyle='#3B2A4A';ctx.lineWidth=7*sc;ctx.lineCap='round';
+  SUBB[s].forEach(function(b){ctx.beginPath();ctx.moveTo(cx+A[b[0]].x*sc,cy-A[b[0]].y*sc);ctx.lineTo(cx+A[b[1]].x*sc,cy-A[b[1]].y*sc);ctx.stroke()});ctx.restore();
+  A.forEach(function(o){iAt(cx+o.x*sc,cy-o.y*sc,o.r*sc,PUR)});
+  if(tags)A.forEach(function(o){if(o.ch)txt('δ'+(o.ch==='+'?'+':'−'),cx+o.x*sc,cy-o.y*sc-o.r*sc-10,14,o.ch==='+'?'#2563EB':'#DC2626',true)});
+}
+function iShapes(){
+  var X=[95,260,425],N=['A · redondo','B · alargado','C · ancho con muesca'],i;
+  for(i=0;i<3;i++){
+    var x=X[i];ctx.save();rr(x-68,84,136,100,18);ctx.fillStyle='#BFD9F0';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#12418C';ctx.stroke();
+    ctx.fillStyle='#F5F8FB';
+    if(i===0){ctx.beginPath();ctx.arc(x,84,36,0,Math.PI);ctx.fill();ctx.stroke()}
+    else if(i===1){rr(x-52,84,104,26,12);ctx.fill();ctx.stroke()}
+    else{rr(x-62,84,84,32,14);ctx.fill();ctx.stroke();ctx.beginPath();ctx.arc(x+34,106,15,0,Math.PI*2);ctx.fill();ctx.stroke()}
+    ctx.fillStyle='#F5F8FB';ctx.fillRect(x-30,76,60,14);ctx.restore();
+    iSubCl(i,x,44,0.8,false);
+    txt(N[i],x,194,13,'#0B2E5E',true);
+  }
+}
+function iBowl(x,sub,ok){
+  iPocket({x:x,y:62,s:0.8,closed:ok?1:0,sub:ok?{A:[-17,18],B:[17,18]}:null,bonds:ok?1:0});
+  if(!ok)iSubCl(1,x,22,0.8,false);
+  txt(ok?'✓ cabe':'✗ no cabe',x,192,16,ok?'#15803D':'#B91C1C',true);
+}
+function iCharges(){
+  iAt(70,76,22,'#DC2626','−');iAt(190,76,22,'#2563EB','+');iAt(70,76,0.1,'#fff');
+  arrow(96,76,164,76,'#15803D',3);arrow(164,76,96,76,'#15803D',3);
+  txt('cargas opuestas',130,128,14,'#15803D',true);txt('✓ se atraen',130,152,16,'#15803D',true);
+  iAt(330,76,22,'#DC2626','−');iAt(450,76,22,'#DC2626','−');
+  arrow(300,76,262,76,'#B91C1C',3);arrow(480,76,518,76,'#B91C1C',3);
+  txt('cargas iguales',390,128,14,'#B91C1C',true);txt('✗ se repelen',390,152,16,'#B91C1C',true);
+  txt('enzima − frente a δ+ del sustrato',130,182,12.5,'#4B5563',false);txt('enzima − frente a δ− del sustrato',390,182,12.5,'#4B5563',false);
+}
+function iFlex(mode){
+  var x,k,cs;
+  if(mode==='llave'){cs=[[110,0.0],[260,0.0],[410,0.0]]}else cs=[[95,0],[260,0.5],[425,1]];
+  cs.forEach(function(c,i){
+    var k_=mode==='llave'?1:c[1];
+    var sub=i===0?{A:[-17,-30],B:[17,-30]}:i===1?{A:[-17,-2],B:[17,-2]}:{A:[-17,18],B:[17,18]};
+    iPocket({x:c[0],y:52,s:0.62,closed:k_,sub:sub,bonds:i===2?1:0});
+  });
+  arrow(165,100,195,100,'#6B7280',2);arrow(335,100,365,100,'#6B7280',2);
+  txt(mode==='llave'?'El hueco no cambia de forma':'El hueco se cierra al entrar el sustrato',260,186,14,'#0B2E5E',true);
+}
+/* estado de la enzima ante T o pH */
+function iThermo(m){
+  var u=m==='hot'?1:m==='ph_ext'?0.9:m==='warm'?0.35:0,chg=(m==='ph'||m==='ph_ext')?1:0;
+  iPocket({x:130,y:58,s:0.95,unf:u,chg:chg,closed:u>0.2?0:1,sub:u<0.8?{A:[-17,16],B:[17,16]}:{A:[-17,-62],B:[17,-62]},bonds:u<0.5?1:0.15});
+  var T=({ice:[['Estructura: intacta','#14532D','#DCFCE7'],['Barrera (Ea): la misma','#14532D','#DCFCE7'],['Agua: congelada, sin movimiento','#1E3A8A','#DBEAFE'],['Al calentar: se recupera','#14532D','#DCFCE7']],
+         cold:[['Estructura: intacta','#14532D','#DCFCE7'],['Barrera (Ea): la misma','#14532D','#DCFCE7'],['Energía térmica: poca','#1E3A8A','#DBEAFE'],['Al calentar: se recupera','#14532D','#DCFCE7']],
+         opt:[['Estructura: intacta','#14532D','#DCFCE7'],['Barrera (Ea): baja','#14532D','#DCFCE7'],['Energía térmica: suficiente','#14532D','#DCFCE7'],['Actividad máxima','#14532D','#DCFCE7']],
+         warm:[['Estructura: algo deformada','#92400E','#FEF3C7'],['Barrera (Ea): más alta','#92400E','#FEF3C7'],['Energía térmica: mucha','#92400E','#FEF3C7'],['Se recupera solo en parte','#92400E','#FEF3C7']],
+         hot:[['Estructura: destruida','#991B1B','#FEE2E2'],['Barrera (Ea): sin rebajar','#991B1B','#FEE2E2'],['Energía térmica: demasiada','#991B1B','#FEE2E2'],['No se recupera','#991B1B','#FEE2E2']],
+         ph:[['Estructura: intacta','#14532D','#DCFCE7'],['Cargas del hueco: alteradas','#92400E','#FEF3C7'],['Une peor al sustrato','#92400E','#FEF3C7'],['Se recupera al volver','#14532D','#DCFCE7']],
+         ph_ext:[['Estructura: destruida','#991B1B','#FEE2E2'],['Cargas del hueco: perdidas','#991B1B','#FEE2E2'],['No une al sustrato','#991B1B','#FEE2E2'],['No se recupera','#991B1B','#FEE2E2']],
+         ph_opt:[['Estructura: intacta','#14532D','#DCFCE7'],['Cargas del hueco: correctas','#14532D','#DCFCE7'],['Une bien al sustrato','#14532D','#DCFCE7'],['Actividad máxima','#14532D','#DCFCE7']]})[m];
+  T.forEach(function(t,i){iTag(262,22+i*40,244,t[0],t[1],t[2],13)});
+}
+/* paso del ciclo frente a T o pH: k = 0..3 */
+function iStep(k,T,v){
+  var rj=rng(11),i,x=60,y=100;
+  if(k===0){
+    iPocket({x:400,y:62,s:0.7,closed:1});
+    var n=Math.max(2,Math.round(2+v*8)),px=70,py=60;
+    for(i=0;i<22;i++)iAt(40+rj()*430,20+rj()*160,5,'#A5D8F3',null,null,0.7);
+    for(i=0;i<n;i++){var nx=px+(300/n)*(0.4+rj()*0.6)+i*(300/n)*0.0,ny=60+(rj()-0.5)*60;iLn(px,py,nx,ny,'#B91C1C',2,[3,4]);px=nx;py=ny}
+    iAt(70,60,15,PUR,'S');
+    txt(v>=0.6?'muchos movimientos por segundo':'pocos movimientos por segundo',200,184,14,'#0B2E5E',true);
+  } else if(k===1){
+    iPocket({x:140,y:64,s:0.8,closed:0.1});iPocket({x:380,y:64,s:0.8,closed:Math.min(1,0.2+v),sub:{A:[-17,16],B:[17,16]},bonds:v});
+    arrow(215,90,310,90,'#6B7280',3);
+    txt(T?'vibración de los aminoácidos: '+(v>=0.6?'rápida':'lenta'):'cargas de los aminoácidos',260,186,14,'#0B2E5E',true);
+  } else if(k===2){
+    iEn({hl:'ts',noX:true});
+    var f=Math.max(0.03,Math.min(1,v));
+    txt('fluctuaciones con energía suficiente',250,186,13,'#4B5563',true,'right');
+    ctx.fillStyle='#E5E9EF';ctx.fillRect(260,176,230,14);ctx.fillStyle=v>=0.6?'#15803D':v>=0.12?'#B45309':'#6B7280';ctx.fillRect(260,176,230*f,14);ctx.strokeStyle='#1F2937';ctx.lineWidth=1.5;ctx.strokeRect(260,176,230,14);
+  } else {
+    iPocket({x:200,y:70,s:0.9,closed:0.2,sub:{A:[-20,-50],B:[20,-50],bond:false,cg:true},bonds:0});
+    arrow(165,28,100,10,'#15803D',3);arrow(235,28,300,10,'#15803D',3);
+    txt(v>=0.6?'salen deprisa':'salen despacio',400,100,15,'#0B2E5E',true);
+  }
+}
+/* ---------- contenido ---------- */
+function spdTxt(i){var V=S1c.V||[1,1,1,1],c=spdCat(V[i]);return [c[0],Math.round(Math.min(1,V[i])*100)]}
+var INFO={
+  centro:{t:'Centro activo',img:function(){iPocket({x:260,y:70,sub:{A:[-17,18],B:[17,18]},bonds:1,closed:1});txt('hueco con aminoácidos de distintas cargas',260,192,13,'#0B2E5E',true)},
+    pts:[['Qué es','Hueco de la enzima formado por unos pocos aminoácidos, con una forma y unas cargas concretas.'],['Qué hace','Se une al sustrato porque su forma y sus cargas son complementarias a las de él.'],['Consecuencia','Solo encaja su sustrato: la enzima es específica.']]},
+  sustrato:{t:'Sustrato (A–B)',img:function(){iLn(150,90,210,90,'#3B2A4A',9);iAt(150,90,26,PUR,'A');iAt(210,90,26,PUR,'B');txt('δ+',150,48,18,'#2563EB',true);txt('δ−',210,48,18,'#DC2626',true);arrow(246,90,310,90,'#6B7280',3);iAt(350,90,26,'#4CC02F','A');iAt(430,90,26,'#4CC02F','B');txt('A–B  →  A + B',260,160,16,'#0B2E5E',true)},
+    pts:[['Qué es','Molécula sobre la que actúa la enzima. Aquí es A–B, que se rompe en A y B.'],['Cargas parciales','δ+ y δ−: los electrones del enlace no se reparten por igual. Así los aminoácidos del hueco lo reconocen.'],['Importante','La enzima no aporta energía: ayuda a que el sustrato reaccione.']]},
+  producto:{t:'Productos (A y B)',img:function(){iStage(3,260,76,1)},
+    pts:[['Qué son','A y B, formados al romperse el enlace.'],['Por qué salen','Ya no encajan en el hueco: su forma y sus cargas cambiaron.'],['La enzima','Queda igual que al empezar y libre para otro ciclo.']]},
+  aa:{t:'Aminoácidos del centro activo',img:function(){
+      var L=[['#2563EB','+','atracción de cargas'],['#DC2626','−','atracción de cargas'],['#06B6D4','','puentes de hidrógeno'],['#FACC15','','zonas apolares que se juntan'],['#14B8A6','','grupo catalítico']],i;
+      L.forEach(function(o,j){var y=24+j*34;iAt(60,y,13,o[0],o[1],'#fff');txt(['Aminoácido +','Aminoácido −','Polar','Apolar','Catalítico'][j],90,y,15,'#0B2E5E',true,'left');txt(o[2],250,y,14,'#4B5563',false,'left')})},
+    pts:[['Con carga (+ y −)','Se colocan frente a las cargas opuestas del sustrato y lo atraen.'],['Polares y apolares','Forman puentes de hidrógeno y zonas apolares que se juntan.'],['Catalíticos','Actúan sobre el enlace que se va a romper.']]},
+  debiles:{t:'Enlaces débiles',img:function(){iPocket({x:260,y:72,sub:{A:[-17,18],B:[17,18]},bonds:1,closed:1});txt('líneas discontinuas = enlaces débiles',260,192,13,'#7C3AED',true)},
+    pts:[['Qué son','Puentes de hidrógeno, atracción entre cargas opuestas y zonas apolares que se juntan.'],['Por qué «débiles»','Uno solo se rompe con facilidad; entre varios sujetan bien al sustrato.'],['Consecuencia','Se forman y se deshacen con facilidad: la enzima suelta el producto y queda libre.']]},
+  catal:{t:'Grupo catalítico',img:function(){iStage(2,260,74,1);txt('tiran en sentidos opuestos',260,192,13,'#B91C1C',true)},
+    pts:[['Qué es','Aminoácidos del hueco que actúan sobre el enlace que se va a romper.'],['Qué hace','Tensan el enlace A–B y estabilizan el estado de transición ‡.'],['Consecuencia','Baja la energía de activación. La enzima no aporta energía.']]},
+  ts:{t:'Estado de transición ‡',img:function(){iEn({hl:'ts'})},
+    pts:[['Qué es','Situación intermedia e inestable: el enlace está estirado y todavía no es ni sustrato ni producto.'],['Qué hace la enzima','La estabiliza con las cargas de su centro activo.'],['Consecuencia','Hace falta menos energía para llegar a ella: baja la Ea y la reacción va más rápida.']]},
+  paso0:{t:'Paso 1 · Unión',img:function(){iStage(0)},
+    pts:[['Qué ocurre','El sustrato entra en el hueco y se une con enlaces débiles.'],['Por qué entra ese','Su forma y sus cargas son complementarias a las del centro activo.'],['Resultado','Se forma el complejo enzima-sustrato (ES).']]},
+  paso1:{t:'Paso 2 · Ajuste',img:function(){iStage(1)},
+    pts:[['Qué ocurre','Al unirse el sustrato, los aminoácidos se acercan y el hueco se cierra sobre él.'],['Por qué importa','Deja al sustrato orientado y pegado a los grupos catalíticos.'],['Nombre','Acoplamiento inducido: la enzima se adapta al sustrato.']]},
+  paso2:{t:'Paso 3 · Catálisis',img:function(){iStage(2)},
+    pts:[['Qué ocurre','Los grupos catalíticos tiran en sentidos opuestos y tensan el enlace A–B.'],['Estado de transición','Se alcanza con menos energía: baja la Ea.'],['Resultado','El enlace se rompe y aparecen A y B.']]},
+  paso3:{t:'Paso 4 · Liberación',img:function(){iStage(3)},
+    pts:[['Qué ocurre','A y B ya no encajan en el hueco y salen.'],['La enzima','Recupera su forma: queda igual que al principio.'],['Resultado','Libre para otro ciclo: una enzima procesa muchas moléculas.']]},
+  enlaceAB:{t:'Enlace A–B',img:function(){var P=[['entero','100 %',1],['estirado','50 %',0.5],['roto','0 %',0]];P.forEach(function(o,i){var x=90+i*170;iAt(x-24-(1-o[2])*14,70,18,PUR,'A');iAt(x+24+(1-o[2])*14,70,18,PUR,'B');if(o[2]>0)iLn(x-24,70,x+24,70,o[2]>0.9?'#3B2A4A':'#B91C1C',8-(1-o[2])*4,o[2]<0.9?[7,5]:null);txt(o[0],x,120,15,'#0B2E5E',true);txt(o[1],x,148,20,'#1F2937',true)})},
+    pts:[['Qué mide','Cuánto enlace A–B queda intacto.'],['Evolución','Entero al unirse, a medias en el estado de transición y roto al final.'],['Relación','El punto más tenso coincide con la cima de la barrera de energía.']]},
+  grafE:{t:'Energía de la reacción',img:function(){iEn({hl:'ea'})},
+    pts:[['Línea gris','Reacción sin enzima: la barrera es alta y casi no ocurre.'],['Línea azul','Con enzima: la barrera (Ea) es más baja y se pasa con facilidad.'],['No cambia','Ni la energía de partida ni la final: la enzima no cambia el balance ni aporta energía.']]},
+  /* --- reconocimiento --- */
+  hueco:{t:'Hueco de la enzima',img:iShapes,
+    pts:[['Cada enzima, su hueco','A es redondo, B alargado y C ancho con una muesca.'],['Qué se reconoce','La forma y las cargas: deben ser complementarias a las del sustrato.'],['Consecuencia','Una enzima solo actúa sobre su sustrato: especificidad.']]},
+  forma:{t:'Forma del hueco',img:function(){iBowl(130,0,true);iBowl(390,1,false)},
+    pts:[['Qué se mira','Si el sustrato cabe en el hueco de la enzima.'],['Si no cabe','No se forma el complejo ES y no hay reacción.'],['Ojo','No basta con caber: también deben encajar las cargas.']]},
+  cargas:{t:'Cargas',img:iCharges,
+    pts:[['Qué se mira','Si frente a cada carga del sustrato hay una carga opuesta en el hueco.'],['Opuestas','Se atraen: son los enlaces débiles que lo sujetan.'],['Iguales','Se repelen: el sustrato no se une.']]},
+  llave:{t:'Modelo llave-cerradura',img:function(){iFlex('llave')},
+    pts:[['Idea','El hueco ya tiene la forma del sustrato y no cambia.'],['Imagen','Como una llave en su cerradura.'],['Limitación','No explica que la enzima se adapte al unirse: por eso se propuso el acoplamiento inducido.']]},
+  induc:{t:'Acoplamiento inducido',img:function(){iFlex('induc')},
+    pts:[['Idea','El hueco no es del todo complementario: se ajusta cuando entra el sustrato.'],['Ventaja','Deja al sustrato bien orientado y cerca de los grupos catalíticos.'],['Después','Al soltar el producto, el hueco recupera su forma.']]},
+  noencaja:{t:'No encaja',img:function(){iBowl(130,1,false);iPocket({x:390,y:62,s:0.8,closed:0});iSubCl(3,390,22,0.7,false);txt('✗',390,192,16,'#B91C1C',true)},
+    pts:function(){var c=S1.sub>=0?compat(S1.enz,S1.sub):{shape:false,charge:false};
+      return [['Forma',c.shape?'Compatible.':'No es complementaria: no cabe en el hueco.'],['Cargas',c.charge?'Opuestas a las del hueco.':'No son opuestas a las del hueco.'],['Resultado','Sin complejo ES no hay reacción. Haría falta otra enzima con otro hueco.']]}},
+  ES:{t:'Complejo enzima-sustrato (ES)',img:function(){iStage(1)},
+    pts:[['Qué es','Unión temporal de la enzima y el sustrato en el centro activo.'],['Cómo se forma','Por forma y cargas complementarias, con enlaces débiles.'],['Después','Dentro de él ocurre la catálisis.']],
+    go:function(){return {l:'Ver qué ocurre dentro  →',fn:function(){S1b.t=0.36;$('s1bsl').value=360;s1SetView(0)}}}},
+  sust:{t:'Los cuatro sustratos',img:function(){for(var i=0;i<4;i++){iSubCl(i,65+i*130,90,1.0,true);txt('Sustrato '+(i+1),65+i*130,160,14,'#4B2A5B',true)}},
+    pts:[['Qué ves','Cuatro moléculas de distinta forma, con cargas parciales (δ+ y δ−).'],['Cuál encaja','Cada una encaja con una de las enzimas; la 4 no encaja con ninguna.'],['Para probar','Arrástralas a cada enzima y mira «Forma» y «Cargas».']]},
+  /* --- temperatura y pH --- */
+  estado:{t:function(){return S1c.st||'Estado'},img:function(){iThermo(S1c.sm||'opt')},
+    pts:function(){return STP[S1c.sk]||STP.optima}},
+  actividad:{t:'Actividad relativa',
+    pts:[['Qué es','Velocidad de la enzima respecto a su máximo (100 %).'],['De qué depende','De dos factores: la energía disponible (o las cargas correctas) y que la proteína siga entera.'],['Producto formado','Ciclos completos de la enzima desde que se cambió la condición.']]},
+  tp:{t:function(){return ['Paso 1 · Encuentro','Paso 2 · Ajuste','Paso 3 · Salto de la barrera','Paso 4 · Salida del producto'][S1c.pi||0]},
+    img:function(){var V=S1c.V||[1,1,1,1];iStep(S1c.pi||0,S1c.f===0,V[S1c.pi||0])},
+    pts:function(){var i=S1c.pi||0,T=S1c.f===0,a=spdTxt(i);return (T?TPT:TPP)[i].concat([['Ahora',a[0]+' ('+a[1]+' % de la velocidad máxima de este paso)']])}},
+  graf:{t:function(){return S1c.f===0?'Actividad según la temperatura':'Actividad según el pH'},
+    img:function(){
+      var T=S1c.f===0,x0=60,y0=18,w=400,h=140,N=84,xn=T?-20:0,xm=T?100:14;
+      ctx.save();ctx.strokeStyle='#1F2937';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x0,y0-4);ctx.lineTo(x0,y0+h);ctx.lineTo(x0+w+8,y0+h);ctx.stroke();ctx.restore();
+      var F=[T?function(x){return Math.pow(rT(x),0.55)/Math.pow(rT(100),0.55)}:function(x){return nP(x,7)},T?function(x){return nT(x,0)}:function(x){return nPd(x,7)},T?function(x){return aT(x,0)}:function(x){return Math.min(1,nP(x,7)*nPd(x,7)/0.972)}],C=[T?'#EA580C':'#7C3AED','#2563EB','#92400E'],i,j;
+      if(T){ctx.fillStyle='rgba(147,197,253,.35)';ctx.fillRect(x0,y0,w*20/120,h);txt('hielo',x0+w*10/120,y0+12,12,'#1E3A8A',true)}
+      ctx.save();ctx.beginPath();for(j=0;j<=N;j++){var xx=xn+j/N*(xm-xn),yy=y0+h-F[2](xx)*(h-6);j?ctx.lineTo(x0+(xx-xn)/(xm-xn)*w,yy):ctx.moveTo(x0+(xx-xn)/(xm-xn)*w,yy)}ctx.lineTo(x0+w,y0+h);ctx.lineTo(x0,y0+h);ctx.closePath();ctx.fillStyle='rgba(245,158,11,.35)';ctx.fill();ctx.restore();
+      for(i=0;i<3;i++){ctx.save();ctx.strokeStyle=C[i];ctx.lineWidth=3.5;ctx.beginPath();for(j=0;j<=N;j++){var x1=xn+j/N*(xm-xn),y1=y0+h-F[i](x1)*(h-6);j?ctx.lineTo(x0+(x1-xn)/(xm-xn)*w,y1):ctx.moveTo(x0+(x1-xn)/(xm-xn)*w,y1)}ctx.stroke();ctx.restore()}
+      txt(T?'°C':'pH',x0+w+10,y0+h+16,12,'#6B7280',true,'left');
+      txt(T?'energía disponible':'cargas correctas',x0+8,y0+8,12.5,C[0],true,'left');txt('proteína intacta',x0+8,y0+24,12.5,C[1],true,'left');txt('actividad',x0+8,y0+40,12.5,'#92400E',true,'left');
+    },
+    pts:function(){return S1c.f===0?
+      [['Qué se ve','Dos factores: la energía disponible sube con la temperatura y la proteína intacta baja cuando se calienta demasiado.'],['Actividad','Es el relleno: el producto de los dos factores.'],['El óptimo','Está justo donde aún hay proteína entera y ya hay energía suficiente. La curva de energía es esquemática.']]:
+      [['Qué se ve','Dos campanas: cargas correctas del centro activo y proteína intacta (más ancha).'],['Actividad','Es el relleno: solo hay actividad si las dos se cumplen.'],['Diferencia con la temperatura','El pH no aporta energía: solo cambia las cargas y, si es extremo, la forma.']]}},
+  cEstr:{t:'Estructura de la enzima',img:function(){iThermo(S1c.f===0?(S1c.N>0.9?'opt':S1c.N>0.5?'warm':'hot'):(S1c.N>0.7?'ph':'ph_ext'))},
+    pts:[['Qué es','La forma tridimensional de la proteína, mantenida por enlaces débiles.'],['Frío','No se altera.'],['Calor o pH extremo','Se rompen esos enlaces y la proteína pierde su forma: desnaturalización.']]},
+  cEa:{t:'Barrera de energía (Ea)',img:function(){iEn({hl:'ea'})},
+    pts:[['Qué es','Altura de la barrera con enzima, que depende de su centro activo.'],['Frío','La misma: la enzima sigue intacta; solo hay menos energía para saltarla.'],['Calor excesivo','Sube: sin centro activo la enzima ya no rebaja la barrera.']]},
+  cCarg:{t:'Cargas del centro activo',img:iCharges,
+    pts:[['Qué es','La carga de los aminoácidos del hueco, que depende del pH.'],['Con pH alejado','Los aminoácidos ganan o pierden H⁺ y dejan de ser opuestos a los del sustrato.'],['Consecuencia','Se une peor y la catálisis falla, aunque la proteína siga entera.']]},
+  cRec:{t:'¿Se recupera?',img:function(){iThermo('cold')},
+    pts:[['Qué se comprueba','Si la enzima vuelve a trabajar al restablecer la temperatura o el pH óptimos.'],['Frío o pH algo alejado','Sí: la enzima no se dañó, solo estaba frenada.'],['Desnaturalización','No: cambiar la forma de la proteína es irreversible.']]},
+  comp:{t:'Frío frente a calor excesivo',img:function(){iPocket({x:130,y:58,s:0.62,closed:1,sub:{A:[-17,16],B:[17,16]},bonds:1});iPocket({x:390,y:58,s:0.62,unf:1,closed:0,sub:{A:[-17,-62],B:[17,-62]},bonds:0.1});txt('Frío',130,176,15,'#1E3A8A',true);txt('Calor excesivo',390,176,15,'#991B1B',true);txt('≠',260,80,28,'#6B7280',true)},
+    pts:[['Frío','Estructura intacta, barrera igual y se recupera. Va lenta por falta de energía.'],['Calor excesivo','Estructura destruida, la barrera no se rebaja y no se recupera.'],['Por qué','Con frío falta energía. Con calor sobra tanta que rompe los enlaces débiles que dan la forma.']]}
+};
+var TPT=[
+ [['Qué ocurre','El sustrato se mueve al azar entre las moléculas de agua hasta llegar al hueco.'],['Con frío','El agua es más viscosa y todo se mueve más despacio: menos encuentros por segundo.'],['Con calor','Más movimiento y más encuentros. Este paso no se estropea con el calor.']],
+ [['Qué ocurre','Los aminoácidos del hueco vibran y se reordenan para cerrarlo sobre el sustrato.'],['Con frío','Las vibraciones son más lentas y pequeñas: el ajuste tarda más.'],['Con calor excesivo','Si la proteína se deshace, el hueco desaparece y no hay ajuste.']],
+ [['Qué ocurre','Incluso con enzima queda una barrera (Ea). Solo la superan las fluctuaciones con energía suficiente.'],['Con frío','Hay pocas: a 10 °C, unas 7 veces menos que a 37 °C (valor ilustrativo, Ea ≈ 50 kJ/mol).'],['Importante','La barrera no cambia con el frío; lo que cambia es la energía térmica disponible.']],
+ [['Qué ocurre','El producto suelta sus enlaces débiles y sale del hueco.'],['Con frío','Soltar enlaces también necesita energía térmica: el producto sale más despacio.'],['Con calor excesivo','Con la enzima deshecha el ciclo se detiene.']]
+];
+var TPP=[
+ [['Qué ocurre','El sustrato se mueve al azar hasta llegar al hueco.'],['Efecto del pH','Ninguno: el pH no cambia el movimiento, solo las cargas.'],['Por eso','Este paso sigue rápido con cualquier pH.']],
+ [['Qué ocurre','El sustrato se une al hueco por cargas complementarias.'],['Efecto del pH','Cambia la carga de los aminoácidos (ganan o pierden H⁺) y dejan de ser opuestos a las del sustrato.'],['Resultado','Menos enlaces débiles: se une peor.']],
+ [['Qué ocurre','Los grupos catalíticos tensan el enlace A–B.'],['Efecto del pH','Necesitan su carga correcta para actuar; sin ella no tiran bien.'],['Resultado','La catálisis falla aunque el sustrato esté unido.']],
+ [['Qué ocurre','El producto sale del hueco.'],['Efecto del pH','Las cargas alteradas cambian cómo se suelta el producto: sale peor.'],['Con pH extremo','La proteína se desnaturaliza y el ciclo se detiene.']]
+];
+var STP={
+ frio:[['Qué ocurre','La enzima conserva su forma y la barrera (Ea) es la misma, pero hay menos energía térmica.'],['Consecuencia','Se frenan los cuatro pasos: menos encuentros, ajuste lento, pocos saltos de la barrera y salida lenta.'],['Cuánto','A 10 °C la actividad es unas 7 veces menor que a 37 °C (valor ilustrativo).'],['Después','Al calentar se recupera: no hay daño.']],
+ frioint:[['Qué ocurre','Con muy poca energía térmica casi nada supera la barrera, aunque la enzima esté intacta.'],['Cerca de 0 °C','La actividad es tan baja que parece nula, pero el agua aún es líquida.'],['Después','Al calentar vuelve a trabajar: no hay daño.']],
+ hielo:[['Qué ocurre','Por debajo de 0 °C el agua se congela: las moléculas quedan inmovilizadas y el sustrato no puede llegar al centro activo.'],['Consecuencia','No hay reacción: la actividad es nula. No es que la enzima esté rota: es que nada se mueve.'],['Estructura','La enzima no se daña con el frío: sigue intacta.'],['Después','Al descongelar y calentar vuelve a trabajar con normalidad (reversible).']],
+ optima:[['Qué ocurre','Hay energía térmica suficiente y la proteína conserva su forma.'],['Resultado','Los cuatro pasos van deprisa: actividad máxima.'],['Ojo','Cada enzima tiene su temperatura óptima (unos 37 °C en las humanas).']],
+ calormod:[['Qué ocurre','La agitación empieza a romper enlaces débiles y el centro activo se deforma.'],['Consecuencia','El sustrato encaja peor y la actividad cae.'],['Después','Solo se recupera en parte.']],
+ calor:[['Qué ocurre','La agitación rompe los enlaces débiles que mantienen la forma: la proteína se deshace.'],['Consecuencia','El hueco desaparece, el sustrato no encaja y la Ea no se rebaja.'],['Después','Desnaturalización irreversible: no se recupera al enfriar.']],
+ phopt:[['Qué ocurre','Los aminoácidos del hueco tienen la carga correcta.'],['Resultado','El sustrato se une bien y la catálisis funciona: actividad máxima.'],['Ojo','Cada enzima tiene su pH óptimo (por ejemplo ácido en el estómago y básico en el intestino).']],
+ phlejos:[['Qué ocurre','Cambian las cargas de los aminoácidos del hueco, pero la proteína mantiene su forma.'],['Consecuencia','El sustrato se une peor y la catálisis falla: la enzima va frenada.'],['Después','Al volver al pH óptimo se recupera.']],
+ phext:[['Qué ocurre','Con un pH muy ácido o muy básico se alteran las cargas que mantienen plegada la proteína.'],['Consecuencia','La enzima se desnaturaliza y pierde el centro activo.'],['Después','No se recupera al volver al pH óptimo.']]
+};
+
+
+/* ============================================================
+   Ventanas «i» de las estaciones 2 a 6 (se añaden a INFO)
+   ============================================================ */
+function iAxes(x0,y0,w,h,xl,yl){
+  ctx.save();ctx.strokeStyle='#1F2937';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x0,y0-4);ctx.lineTo(x0,y0+h);ctx.lineTo(x0+w+8,y0+h);ctx.stroke();ctx.restore();
+  if(xl)txt(xl,x0+w,y0+h+16,12,'#6B7280',false,'right');if(yl)txt(yl,x0-8,y0+4,12,'#6B7280',false,'right');
+}
+/* curva de actividad: f(x) en [xa,xb]; band=[x1,x2] resalta un rango; ice=true sombrea el hielo */
+function iCurve(f,xa,xb,band,ice,xl,col){
+  var x0=60,y0=18,w=400,h=140,N=90,j;
+  if(ice){ctx.fillStyle='rgba(147,197,253,.35)';ctx.fillRect(x0,y0,w*(0-xa)/(xb-xa),h);txt('hielo',x0+w*(0-xa)/(xb-xa)/2,y0+12,12,'#1E3A8A',true)}
+  if(band){ctx.fillStyle='rgba(21,128,61,.18)';ctx.fillRect(x0+(band[0]-xa)/(xb-xa)*w,y0,(band[1]-band[0])/(xb-xa)*w,h)}
+  iAxes(x0,y0,w,h,xl,'actividad');
+  ctx.save();ctx.strokeStyle=col||'#1D4ED8';ctx.lineWidth=4;ctx.beginPath();
+  for(j=0;j<=N;j++){var x=xa+j/N*(xb-xa),y=y0+h-f(x)*(h-6);j?ctx.lineTo(x0+(x-xa)/(xb-xa)*w,y):ctx.moveTo(x0+(x-xa)/(xb-xa)*w,y)}
+  ctx.stroke();ctx.restore();
+  var ts=[],k;if(xb-xa>20){for(k=Math.ceil(xa/20)*20;k<=xb;k+=20)ts.push(k)}else{for(k=0;k<=14;k+=2)ts.push(k)}
+  ts.forEach(function(t){txt((t<0?'−':'')+Math.abs(t),x0+(t-xa)/(xb-xa)*w,y0+h+14,11,'#4B5563',false)});
+}
+/* choque entre moléculas */
+function iColl(ok){
+  var i,rj=rng(9);for(i=0;i<20;i++)iAt(20+rj()*480,16+rj()*168,5,'#A5D8F3',null,null,0.6);
+  iLn(110,92,160,92,'#3B2A4A',8);iAt(110,92,22,'#F6B26B','A');iAt(160,92,22,'#8EC5F0','B');iAt(258,92,22,'#9AD8A4','C');
+  arrow(196,92,226,92,'#B91C1C',3);
+  if(ok){txt('✓ energía suficiente y buena orientación',350,150,14,'#14532D',true);iAt(330,92,0.1,'#fff')}
+  else{arrow(226,60,196,60,'#6B7280',2);txt('✕ rebotan',300,150,15,'#B91C1C',true);txt('poca energía o mala orientación',300,172,12.5,'#4B5563',false)}
+}
+function s2State(){
+  if(S2.mode===1){var N=nT(S2.T,S2.te),a=aT(S2.T,S2.te);return hielo(S2.T)?'ice':N<0.5?'hot':N<0.9?'warm':a<0.75?'cold':'opt'}
+  var Np=nPd(S2.pH,PHO[S2.pe]),g=aP(S2.pH,S2.pe);return Np<0.5?'ph_ext':g<0.75?'ph':'ph_opt';
+}
+INFO.e2sin={t:'Sin enzima',img:function(){iColl(false)},
+  pts:[['Qué ocurre','Los reactivos se mueven al azar y chocan; la mayoría de los choques no sirve.'],['Por qué','Solo reacciona el choque que lleva energía suficiente para llegar al estado de transición y además llega bien orientado.'],['Consecuencia','La Ea es alta: la reacción es muy lenta.']]};
+INFO.e2con={t:'Con enzima',img:function(){iPocket({x:260,y:70,sub:{A:[-17,18],B:[17,18]},bonds:1,closed:1});txt('el sustrato queda sujeto y colocado',260,192,13,'#0B2E5E',true)},
+  pts:[['Qué hace','Sujeta los reactivos en su centro activo, bien orientados y juntos (complejo ES).'],['Cómo baja la Ea','Estabiliza el estado de transición ‡: hace falta menos energía para alcanzarlo.'],['No hace','No aporta energía ni cambia el balance de la reacción: solo la acelera.']]};
+INFO.e2es={t:'Complejo enzima-sustrato (ES)',img:function(){iStage(1)},
+  pts:[['Qué es','Unión temporal de la enzima con los reactivos en el centro activo.'],['Qué consigue','Los coloca juntos y orientados: ya no dependen de un choque afortunado.'],['Después','Se alcanza ‡ con menos energía, se forman los productos y salen.']]};
+INFO.e2choque={t:'Choque eficaz',img:function(){iColl(true)},
+  pts:[['Condición 1','El choque debe llevar energía suficiente para alcanzar el estado de transición (Ea).'],['Condición 2','Las moléculas deben llegar bien orientadas.'],['Sin enzima','Casi ningún choque cumple las dos a la vez; por eso es lenta.']]};
+INFO.e2prod={t:'Producto formado',
+  pts:[['Qué cuenta','Cuántas veces ha tenido lugar la reacción hasta ahora.'],['Compara','Con la misma duración, a la derecha (con enzima) se forman más productos.'],['Balance','La energía de partida y la final son las mismas en los dos lados.']]};
+INFO.e2actT={t:'Actividad frente a la temperatura',img:function(){iCurve(function(x){return aT(x,S2.te)},-20,100,null,true,'°C')},
+  pts:[['Frío','Poca actividad: la enzima está intacta pero las moléculas se mueven despacio.'],['Rango de actuación','Intacta y con energía suficiente: actividad máxima o casi.'],['Calor excesivo','La proteína se desnaturaliza: la actividad cae y no se recupera.']]};
+INFO.e2actP={t:'Actividad frente al pH',img:function(){iCurve(function(x){return aP(x,S2.pe)},0,14,null,false,'pH')},
+  pts:[['Óptimo','Las cargas del centro activo son las correctas: actividad máxima.'],['Alejándose','Cambian las cargas y la enzima va peor, pero mantiene su forma.'],['pH extremo','La proteína se desnaturaliza y deja de funcionar.']]};
+INFO.e2rango={t:'Rango de actuación',img:function(){var e=S2.mode===1,f=e?function(x){return aT(x,S2.te)}:function(x){return aP(x,S2.pe)},xa=e?-20:0,xb=e?100:14,lo=-1,hi=-1,i;for(i=0;i<=240;i++){var v=xa+i*(xb-xa)/240;if(f(v)>=0.75){if(lo<0)lo=v;hi=v}}iCurve(f,xa,xb,[lo,hi],e,e?'°C':'pH')},
+  pts:[['Qué es','Zona donde la actividad es al menos el 75 % de la máxima.'],['Por qué existe','Coincide con la zona donde la enzima está intacta y las condiciones son favorables.'],['Cada enzima','Tiene el suyo: depende de dónde trabaja.']]};
+INFO.e2hielo={t:'Agua congelada',img:function(){iThermo('ice')},
+  pts:[['Qué ocurre','Por debajo de 0 °C el agua forma hielo y las moléculas quedan inmovilizadas.'],['Consecuencia','El sustrato no puede llegar al centro activo: no hay reacción.'],['Ojo','La enzima no se daña: al descongelar y calentar vuelve a trabajar.']]};
+INFO.e2enz={t:'La enzima',img:function(){iThermo(s2State())},
+  pts:function(){var s=s2State();return S2.mode===1?(s==='ice'?STP.hielo:s==='hot'?STP.calor:s==='warm'?STP.calormod:s==='cold'?STP.frio:STP.optima):(s==='ph_ext'?STP.phext:s==='ph'?STP.phlejos:STP.phopt)}};
+
+/* ---------- estación 3 · cinética y estación 4 · inhibidores ---------- */
+function iMix(inh){
+  var rj=rng(5),i;for(i=0;i<5;i++)iAt(40+rj()*440,20+rj()*70,9,PUR);
+  [95,260,425].forEach(function(x,k){iPocket({x:x,y:128,s:0.5,closed:k===1?1:0,sub:k===1?{A:[-17,18],B:[17,18]}:null,bonds:k===1?1:0})});
+  txt('enzimas fijas · sustratos libres que se mueven al azar',260,190,12.5,'#0B2E5E',true);
+}
+INFO.l3mix={t:'Mezcla de reacción',img:function(){iMix()},
+  pts:[['Qué ves','Enzimas (grandes) y moléculas de sustrato (pequeñas) que se mueven al azar en el medio.'],['Qué ocurre','Una enzima libre atrapa un sustrato, lo transforma en producto y queda libre otra vez.'],['Ojo','Es un esquema: las enzimas no se gastan y cada una trabaja de una en una.']]};
+INFO.l5mix=INFO.l3mix;
+INFO.l3enz={t:'Enzima',img:function(){iPocket({x:260,y:70,sub:{A:[-17,18],B:[17,18]},bonds:1,closed:1});txt('un centro activo = un sustrato cada vez',260,192,13,'#0B2E5E',true)},
+  pts:[['Qué es','Cada enzima tiene un centro activo, donde se une al sustrato.'],['Cada vez','Solo puede procesar una molécula de sustrato a la vez.'],['Después','Suelta el producto, queda igual y vuelve a empezar: no se gasta.']]};
+INFO.l3sub={t:'Sustrato',img:function(){iSubCl(0,260,90,1.4,true)},
+  pts:[['Qué es','La molécula sobre la que actúa la enzima.'],['Cuánto hay','Es la concentración [S] que controlas con el deslizador.'],['Efecto','Cuanto más sustrato, más encuentros con enzimas libres… hasta que todas están ocupadas.']]};
+INFO.l3pro={t:'Producto',img:function(){iStage(3,260,76,1)},
+  pts:[['Qué es','Lo que se forma cuando la enzima transforma el sustrato.'],['Cómo se ve','Las dos esferas se separan y salen del centro activo.'],['Contador','«Producto formado» cuenta cuántas veces han reaccionado las enzimas.']]};
+INFO.l3inh={t:function(){return ['Inhibidor','Inhibidor competitivo','Inhibidor no competitivo','Inhibidor irreversible'][L5.type]},
+  pts:function(){return L5.type===1?[['Forma','Se parece al sustrato (esferas naranjas) y se une al centro activo.'],['Efecto','Sustrato e inhibidor compiten por el mismo hueco.'],['Con mucho sustrato','Lo desplaza: se alcanza la misma Vmax.']]:L5.type===2?[['Forma','Esfera naranja que se une a OTRO lugar de la enzima.'],['Efecto','Deforma el centro activo: el sustrato ya no encaja bien.'],['Con mucho sustrato','No se soluciona: baja la Vmax.']]:[['Forma','Se une al centro activo con un enlace covalente permanente (punto rojo).'],['Efecto','La enzima queda inactivada (gris).'],['Después','No se recupera ni con más sustrato ni retirando el inhibidor.']]}};
+INFO.l3ocup={t:'Enzimas ocupadas',
+  pts:[['Qué mide','Cuántas enzimas tienen ahora mismo un sustrato en su centro activo.'],['Colores','Verde: casi todas libres. Amarillo: a medias. Rojo: casi todas ocupadas (saturación).'],['Relación','Cuantas más ocupadas, más cerca de la Vmax.']]};
+INFO.l3graf={t:'Velocidad frente a [S]',img:function(){iCurve(function(x){return x/(15+x)},0,100,null,false,'[S]','#1D4ED8')},
+  pts:[['Qué se ve','La velocidad crece con [S] y se aplana al saturarse las enzimas.'],['Vmax','Velocidad máxima: todas las enzimas ocupadas. Depende de la cantidad de enzima.'],['Punto amarillo','Muestra la velocidad con la [S] actual.']]};
+INFO.l5graf={t:'Velocidad frente a [S] con inhibidor',img:function(){iCurve(function(x){return x/(15+x)},0,100,null,false,'[S]','#1D4ED8')},
+  pts:[['Línea azul','Sin inhibidor: la curva de referencia.'],['Otras líneas','Con cada tipo de inhibidor: compáralas con la azul.'],['Qué mirar','Si la Vmax baja o si solo hace falta más sustrato (Km mayor).']]};
+INFO.l3zona={t:'Zonas de la curva',
+  pts:[['[S] baja','Casi todas las enzimas libres: la velocidad crece casi en línea recta con [S].'],['[S] media','Cada vez menos enzimas libres: la curva se aplana.'],['Saturación','Casi todas ocupadas: más sustrato ya no acelera la reacción.']]};
+INFO.l3km={t:'Km',img:function(){iCurve(function(x){return x/(15+x)},0,100,null,false,'[S]','#1D4ED8');ctx.save();ctx.strokeStyle='#B45309';ctx.setLineDash([4,4]);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(60,18+140-0.5*134);ctx.lineTo(60+400*15/100,18+140-0.5*134);ctx.lineTo(60+400*15/100,158);ctx.stroke();ctx.restore();txt('½ Vmax',64,18+140-0.5*134-10,12,'#B45309',true,'left');txt('Km',60+400*15/100,172,12,'#B45309',true)},
+  pts:[['Definición','Concentración de sustrato a la que la velocidad es la mitad de la máxima.'],['Km baja','Mucha afinidad: con poco sustrato ya va deprisa.'],['Km alta','Poca afinidad: necesita mucho más sustrato.']]};
+INFO.l3km2=INFO.l3km;
+['Sin inhibidor','Con inhibidor competitivo','Con inhibidor no competitivo','Con inhibidor irreversible'].forEach(function(n,i){
+  var P=[[['Qué es','La curva de referencia: sin ninguna sustancia que frene.'],['Forma','Sube, se aplana y alcanza la Vmax.'],['Úsala','Para comparar con las demás.']],
+    [['Cómo actúa','Ocupa el centro activo: compite con el sustrato.'],['Efecto','La Km aumenta (hace falta más sustrato); la Vmax es la misma.'],['Reversible','Sí: con mucho sustrato se supera.']],
+    [['Cómo actúa','Se une a otro lugar y deforma el centro activo.'],['Efecto','La Vmax baja; la Km no cambia.'],['Reversible','Sí: se recupera al retirar el inhibidor.']],
+    [['Cómo actúa','Enlace covalente permanente en el centro activo.'],['Efecto','La Vmax baja (enzimas inactivadas); no hay vuelta atrás.'],['Se distingue','Del no competitivo porque no se recupera al retirarlo.']]][i];
+  INFO['l5c'+i]={t:n,pts:P}
+});
+
+/* ---------- estación 5 · cofactores y estación 6 · alosterismo ---------- */
+INFO.c6cof={t:'Cofactor',pts:[['Qué es','Componente no proteico que algunas enzimas necesitan para funcionar.'],['Tipos','Iones metálicos (inorgánicos) o coenzimas (orgánicas).'],['Sin él','La parte proteica sola (apoenzima) no cataliza.']]};
+INFO.c6sub={t:'Sustrato',img:function(){iSubCl(0,260,90,1.4,true)},pts:[['Qué es','La molécula sobre la que actúa la enzima.'],['Con cofactor','Entra, reacciona y sale como producto.'],['Sin cofactor','Se acerca, pero la enzima no lo transforma.']]};
+INFO.c6holo={t:'Apoenzima y holoenzima',pts:[['Apoenzima','Solo la parte proteica: inactiva.'],['Holoenzima','Apoenzima + cofactor: activa.'],['Ion o coenzima','El ion queda igual; la coenzima se modifica y se regenera.']]};
+INFO.c6ion={t:'Ion metálico',pts:[['Qué es','Cofactor inorgánico: Mg²⁺, Fe²⁺, Cu²⁺, Mn²⁺, K⁺…'],['Qué hace','Interviene en la catálisis: ayuda a colocar y polarizar el sustrato.'],['Al terminar','Queda igual, y la enzima también.']]};
+INFO.c6coen={t:'Coenzima',pts:[['Qué es','Cofactor orgánico, derivado de una vitamina (sobre todo del grupo B).'],['Qué hace','Transporta átomos o grupos: el NAD⁺ recoge los H del sustrato y pasa a NADH.'],['Después','Se regenera en otra reacción y se reutiliza. Sin la vitamina, no hay coenzima.']]};
+INFO.c6pop={t:'Enzimas que usan la coenzima',pts:[['Qué ves','Ocho enzimas de la célula que dependen de la misma coenzima.'],['Con vitamina','Las ocho están activas.'],['Sin vitamina','Casi todas quedan como apoenzima: el metabolismo falla (déficit vitamínico).']]};
+INFO.s7ca={t:'Centro activo',img:function(){iPocket({x:260,y:70,sub:{A:[-17,18],B:[17,18]},bonds:1,closed:1})},pts:[['Qué es','El hueco donde se une el sustrato.'],['En la forma activa','Está abierto: el sustrato entra.'],['En la forma inactiva','Cambia de forma (se cierra) y el sustrato no encaja.']]};
+INFO.s7sit={t:'Sitio alostérico',pts:[['Qué es','Lugar de la enzima distinto del centro activo, donde se une el efector.'],['Qué ocurre','Al unirse, la enzima cambia de forma y con ella el centro activo.'],['Reversible','Si se retira el efector, vuelven las dos formas.']]};
+INFO.s7efs={t:'Efectores',pts:[['Activador (+)','Estabiliza la forma activa.'],['Inhibidor (−)','Estabiliza la forma inactiva.'],['Rápido y reversible','Por ejemplo, el producto final de una ruta puede frenar su primera enzima.']]};
+INFO.s7form={t:'Forma activa e inactiva',pts:[['Activa','Centro activo abierto: el sustrato entra y reacciona.'],['Inactiva','Centro activo cerrado: el sustrato rebota.'],['Sin efector','La enzima pasa de una forma a otra al azar.']]};
+INFO.s7pop={t:'Población de enzimas',pts:[['Qué ves','Doce moléculas de la misma enzima.'],['Qué cambia','El efector modifica cuántas están en forma activa.'],['Actividad','Es la proporción de enzimas activas.']]};
+INFO.s7cmpA={t:'Inhibidor competitivo',img:function(){iPocket({x:260,y:70,closed:0});iAt(244,64,18,'#F59E0B');iAt(276,64,18,'#F59E0B')},pts:[['Dónde se une','Al centro activo.'],['Forma de la enzima','No cambia.'],['Con mucho sustrato','Se puede superar.']]};
+INFO.s7cmpB={t:'Efector alostérico inhibidor',pts:[['Dónde se une','A otro sitio distinto del centro activo.'],['Forma de la enzima','Cambia, y el centro activo se cierra.'],['Con mucho sustrato','Más sustrato no lo soluciona.']]};
+
+/* ============================================================
+   Control general
+   ============================================================ */
+var STATIONS=[
+ {n:'Centro activo',c:'c1',note:'',enter:function(){s1SetView(S1.view)},frame:function(dt){s1Frame(dt)}},
+ {n:'Energía de activación',c:'c2',note:'Los valores y las curvas son ilustrativos; lo importante es su forma.',enter:function(){s2Reset()},frame:function(dt){s2Frame(dt)}},
+ {n:'Cinética',c:'c3',note:'Las enzimas se ocupan y se liberan al azar; la curva de la derecha es la teórica.',enter:function(){camSet(0.3,0.62);s3View(S3.view)},frame:function(dt){s3Frame(dt)}},
+ {n:'Inhibidores',c:'c5',note:'Prueba cada tipo con poco y con mucho sustrato, y con poco y con mucho inhibidor.',enter:function(){camSet(0.3,0.62);s5Enter()},frame:function(dt){s5Frame(dt)}},
+ {n:'Cofactores',c:'c6',note:'Los símbolos de los cofactores son ejemplos; la idea es la misma para cualquier ion o coenzima.',enter:function(){s6Refresh();s6Restart();camSet(0.3,0.7)},frame:function(dt){s6Frame(dt)}},
+ {n:'Alosterismo',c:'c7',note:'Esquema: cada enzima pasa de una forma a otra al azar; el efector cambia la proporción de cada forma.',enter:function(){S7.cyc=0;S7.dec=false;camSet(0.3,0.7);s7View(S7.view)},frame:function(dt){s7Frame(dt)}}
+];
+var cur=0;
+function buildTabs(){var h='';STATIONS.forEach(function(s,i){h+='<button id="tab'+i+'">'+(i+1)+' · '+s.n+'</button>'});$('tabs').innerHTML=h;
+  STATIONS.forEach(function(s,i){$('tab'+i).onclick=function(){go(i)}})}
+function go(i){
+  if(POP.open)popClose();
+  cur=i;STATIONS.forEach(function(s,j){$('tab'+j).className=(j===i?'on':'');$(s.c).className='ctl'+(j===i?' show':'')});
+  $('note').textContent=STATIONS[i].note;$('info').style.display=(i===0?'none':'');$('vre').style.display=(i===0?'none':'');
+  setEq(null);infoLast='';
+  STATIONS[i].enter();
+}
+function build(){buildTabs();popBuild();s1Build();s1ViewBuild();s2Build();s3Build();s5Build();s6Build();s7Build();$('vre').onclick=v3Reset}
+/* ---------- ratón / táctil (estación 1: arrastrar sustratos; en las demás, girar el modelo 3D) ---------- */
+function pt(e){var r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)/scale,y:(e.clientY-r.top)/scale}}
+var downPt=null;
+cv.addEventListener('pointerdown',function(e){
+  if(POP.open)return;
+  var p=pt(e),i;
+  for(i=S1.hits.length-1;i>=0;i--){var h=S1.hits[i];if(p.x>=h.x&&p.x<=h.x+h.w&&p.y>=h.y&&p.y<=h.y+h.h){h.fn();return}}
+  if(cur===0&&S1.view===1&&S1.mode!=='run'&&S1.mode!=='fail'){var k=s1Hit(p.x,p.y);if(k>=0){cv.setPointerCapture(e.pointerId);S1.drag={i:k,x:p.x,y:p.y};downPt={x:p.x,y:p.y};return}}
+  cv.setPointerCapture(e.pointerId);V3.drag={x:e.clientX,y:e.clientY,yaw:V3.yaw,pitch:V3.pitch};V3.tw=null;
+});
+cv.addEventListener('pointermove',function(e){
+  if(V3.drag){var d=V3.drag;V3.yaw=d.yaw+(e.clientX-d.x)*0.009;V3.pitch=Math.max(-0.4,Math.min(1.4,d.pitch+(e.clientY-d.y)*0.009));return}
+  if(!S1.drag)return;var p=pt(e);S1.drag.x=p.x;S1.drag.y=p.y});
+cv.addEventListener('pointerup',function(e){
+  if(V3.drag){V3.drag=null;return}
+  if(!S1.drag)return;var p=pt(e),d=S1.drag,moved=Math.hypot(p.x-downPt.x,p.y-downPt.y)>12;S1.drag=null;
+  var tp=pr3([EZ.S0[0],EZ.S0[1]+150,0]);
+  var near=Math.hypot(p.x-tp.x,p.y-tp.y)<190;
+  var tr=TRAY[d.i];
+  if(!moved||near){s1Attempt(d.i,moved?p.x:tr.x,moved?p.y:tr.y-8)}
+  else{S1.ret={i:d.i,x:p.x,y:p.y,x0:p.x,y0:p.y,tx:tr.x,ty:tr.y-8,u:0}}
+});
+cv.addEventListener('pointercancel',function(){V3.drag=null;if(S1.drag){S1.drag=null}});
+/* ---------- bucle ---------- */
+var last=performance.now();
+function frame(now){
+  var dt=Math.min(0.05,(now-last)/1000);last=now;
+  ctx.setTransform(cv.width/W,0,0,cv.height/H,0,0);
+  ctx.clearRect(0,0,W,H);
+  S1.hits=[];var d0=dt;if(POP.open){POP.t+=dt;dt=0}
+  try{STATIONS[cur].frame(dt)}catch(err){window.__err=err;console.error(err)}
+  if(POP.open)popDraw();dt=d0;
+  requestAnimationFrame(frame);
+}
+build();resize();go(0);requestAnimationFrame(frame);
+setTimeout(resize,60);
+window.__go=go;window.__S1=S1;window.__S1c=S1c;window.__S1b=S1b;window.__S2=S2;window.__L3=L3;window.__S3=S3;window.__L5=L5;window.__S5=S5;window.__S6=S6;window.__S7=S7;window.__V3=V3;window.__s1Attempt=s1Attempt;
+
+</script>
+</body>
+</html>
