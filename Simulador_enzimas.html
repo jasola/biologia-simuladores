@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Simulador de enzimas</title>
+<title>Simulador de enzimas · Altair</title>
 <style>
   :root{--bg:#F5F7FA;--ink:#1F2937;--mut:#5B6472;--acc:#035A96;--acc2:#E8F1F8;--pur:#8E4DA0;--grn:#15803D;--amb:#B45309}
   *{box-sizing:border-box}
@@ -14,6 +14,8 @@
   canvas{display:block;background:#fff;touch-action:none}
   .side{width:380px;flex:none;display:flex;flex-direction:column;gap:6px;overflow-y:auto;padding:0 2px 4px 0}
   h1{font-size:20px;margin:0;line-height:1.15;color:var(--acc)}
+  .hd{display:flex;align-items:center;gap:10px}.hd>div{flex:1;min-width:0}
+  .logo{height:42px;width:auto;flex:none;display:block}
   .sub{color:var(--mut);font-size:12px;line-height:1.25}
   .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
   .tabs button{font-size:11px;padding:4px 2px;line-height:1.15;text-align:center;font-weight:600}
@@ -77,9 +79,10 @@
     </div></div>
   </div>
   <div class="side">
-    <div>
-      <h1>Simulador de enzimas</h1>
-      <div class="sub">Estaciones en orden: cada una trabaja un apartado de la teoría.</div>
+    <div class="hd">
+      <div><h1>Simulador de enzimas</h1>
+      <div class="sub">Estaciones en orden: cada una trabaja un apartado de la teoría.</div></div>
+      <img class="logo" alt="Altair" src="data:image/png;base64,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">
     </div>
     <div class="tabs" id="tabs"></div>
 
@@ -150,11 +153,10 @@
 
     <!-- 5 · INHIBIDORES -->
     <div class="ctl" id="c5">
-      <div class="lab">Tipo de inhibidor en la mezcla</div>
+      <div class="lab">Tipo de inhibidor (mezcla y curva)</div>
       <div class="grid g2"><button id="s5t0">Ninguno</button><button id="s5t1">Competitivo</button><button id="s5t2">No competitivo</button><button id="s5t3">Irreversible</button></div>
-      <div class="lab">Curvas que se muestran en la gráfica</div>
-      <div class="grid g3"><button id="s5c1">Competitivo</button><button id="s5c2">No competitivo</button><button id="s5c3">Irreversible</button></div>
-      <div class="note">La curva «sin inhibidor» se muestra siempre, como referencia.</div>
+      <div class="row"><button id="s5cmp" style="flex:1">Comparar con los otros tipos</button></div>
+      <div class="note">La gráfica muestra siempre «sin inhibidor» (referencia) y la curva del tipo elegido.</div>
       <div class="lab">Concentración de sustrato [S]</div>
       <div class="row"><input type="range" id="s5s" min="0" max="100" value="30"><b class="val" id="s5sv">30</b></div>
       <div class="lab">Concentración de inhibidor [I]</div>
@@ -167,7 +169,7 @@
     <div class="ctl" id="c6">
       <div class="lab">Qué hay junto a la enzima</div>
       <div class="grid g3"><button id="s6c0">Nada</button><button id="s6c1">Ion metálico</button><button id="s6c2">Coenzima</button></div>
-      <div class="lab" id="s6vl">Vitamina del grupo B en la dieta</div>
+      <div class="lab" id="s6vl">Vitamina en la dieta</div>
       <div class="grid g2"><button id="s6v1">Con vitamina</button><button id="s6v0">Sin vitamina (déficit)</button></div>
       <div class="row"><input type="range" id="s6sl" min="0" max="1000" value="0"><button id="s6pl">▶</button></div>
     </div>
@@ -177,6 +179,8 @@
       <div class="lab">Qué quieres ver</div>
       <div class="grid g2"><button id="s7v0">Efector y forma</button><button id="s7v1">Frente al competitivo</button></div>
       <div class="sec" id="s7a">
+        <div class="lab">Conformación de la enzima</div>
+        <div class="grid g2"><button id="s7m1">Con interruptor</button><button id="s7m0">Al azar</button></div>
         <div class="lab">Efector (se une fuera del centro activo)</div>
         <div class="grid g3"><button id="s7e0">Ninguno</button><button id="s7e1">Activador</button><button id="s7e2">Inhibidor</button></div>
         <div class="lab">Cantidad de efector en la célula</div>
@@ -589,7 +593,7 @@ function water3(n,x0,x1,y0,y1,z0,z1,seed,al){
 }
 /* cambia de estación: fija la cámara inicial */
 function camSet(y,p){V3.Y0=y;V3.P0=p;V3.yaw=y;V3.pitch=p;V3.tw=null}
-function hint3(){txt('Arrastra el fondo para girar',20,626,13,'#9CA3AF',false,'left')}
+function hint3(){txt('Arrastra el fondo para girar',20,16,12.5,'#9CA3AF',false,'left')}
 
 /* dibuja una fila de modelos con una cámara fija (sin el giro del usuario) */
 function withCam(yaw,pitch,fn){var y0=V3.yaw,p0=V3.pitch;V3.yaw=yaw;V3.pitch=pitch;try{fn()}finally{V3.yaw=y0;V3.pitch=p0}}
@@ -1424,6 +1428,12 @@ function s3Frame(dt){
   labUpdate(L3,dt);
   if(S3.view===0)s3View0();else s3View1();
 }
+function s3Chip(x,y,title,lines,col,on,id){
+  ctx.save();rr(x,y,155,62,10);ctx.fillStyle=on?col:'#fff';ctx.fill();ctx.lineWidth=on?3:2;ctx.strokeStyle=col;ctx.stroke();ctx.restore();
+  txt(title,x+10,y+17,15,on?'#fff':col,true,'left');
+  lines.forEach(function(l,i){txt(l,x+10,y+36+i*15,11.5,on?'#fff':'#1F2937',false,'left')});
+  hot(id,x+151,y+6);
+}
 function s3View0(){
   labDraw(L3,'Cantidad de enzima y sustrato');
   var Vc=L3.n,Kc=L3.Km,Vg=L3.n,Kg=L3.Km===15?45:15,S=L3.S;
@@ -1432,14 +1442,16 @@ function s3View0(){
   ctx.fillStyle=zc[0];ctx.fillRect(gxs(0),GYT-8,gxs(Math.min(100,b1))-gxs(0),GY0-GYT+8);
   if(b1<100){ctx.fillStyle=zc[1];ctx.fillRect(gxs(b1),GYT-8,gxs(Math.min(100,b2))-gxs(b1),GY0-GYT+8)}
   if(b2<100){ctx.fillStyle=zc[2];ctx.fillRect(gxs(b2),GYT-8,gxs(100)-gxs(b2),GY0-GYT+8)}
-  labGraph(Vc,Kc,'#1D4ED8',Vg,Kg,'#9CA3AF',S,true,Kc===15?'Km baja':'Km alta',Kc===15?'Km alta':'Km baja');
+  var cB='#1D4ED8',cA='#C2410C';
+  labGraph(Vc,Kc,Kc===15?cB:cA,Vg,Kg,Kc===15?cA:cB,S,true,Kc===15?'Km baja':'Km alta',Kc===15?'Km alta':'Km baja');
   var z=s3Zone(S,Kc),Z=ZN[z];
   if(S<2){ctx.save();rr(645,98,330,28,8);ctx.fillStyle='#6B7280';ctx.fill();ctx.restore();txt('SIN SUSTRATO · no hay reacción',810,112,14,'#fff',true)}
   else{ctx.save();rr(645,98,330,28,8);ctx.fillStyle=Z.c;ctx.fill();ctx.restore();txt(Z.n+' · '+Z.s,810,112,14,'#fff',true);hot('l3zona',965,112)}
   // leyenda de bandas
   var lx=655;[['baja','#15803D'],['media','#B45309'],['saturación','#B91C1C']].forEach(function(q,i){ctx.fillStyle=q[1];ctx.fillRect(lx,520,12,12);txt(q[0],lx+17,527,12,'#1F2937',true,'left');lx+=i===0?62:i===1?72:0});
-  txt(Kc===15?'Km baja = mucha afinidad: llega a ½ Vmax con poco sustrato':'Km alta = poca afinidad: necesita mucho más sustrato',810,552,12.5,'#1F2937',true);
-  txt('Km: la [S] a la que la velocidad es ½ Vmax',810,570,12.5,'#5B6472',false);hot('l3km',968,570);
+  s3Chip(655,540,'Km baja',['mucha afinidad','½ Vmax con poco sustrato'],cB,Kc===15,'l3kmb');
+  s3Chip(820,540,'Km alta',['poca afinidad','½ Vmax con mucho sustrato'],cA,Kc!==15,'l3kma');
+  txt('Km: la [S] a la que la velocidad es ½ Vmax',810,616,12.5,'#5B6472',false);hot('l3km',968,616);
   var atKm=Math.abs(S-Kc)<=2;
   s3Kmw(atKm?'<b>[S] = Km.</b> Justo la mitad de las enzimas están ocupadas y la velocidad es <b>½ Vmax</b>.':'');
   var h,fo=S/(Kc+S);
@@ -1494,7 +1506,7 @@ function s3Build(){
 }
 
 /* ---------- Estación 5 · Inhibidores ---------- */
-var L5=labNew(6,20,30),S5={show:[0,1,0,0]};L5.nameId='l5mix';
+var L5=labNew(6,20,30),S5={cmp:0};L5.nameId='l5mix';
 var KIT=[25,25,40,25];
 var S5C=['#1D4ED8','#C2410C','#7E22CE','#B91C1C'],S5N=['sin inhibidor','con inhibidor competitivo','con inhibidor no competitivo','con inhibidor irreversible'];
 function s5Curve(t){
@@ -1502,6 +1514,7 @@ function s5Curve(t){
   if(t===1)K=L5.Km*(1+I/25);else if(t===2)V=n/(1+I/40);else if(t===3)V=(L5.type===3)?n*(1-labDead(L5)/n):n/(1+I/25);
   return {V:V,K:K};
 }
+function s5Show(i){return i===0||S5.cmp||L5.type===i}
 function s5Frame(dt){
   labUpdate(L5,dt);labDraw(L5,'Mezcla de reacción con inhibidor');
   var t=L5.type,i,base=s5Curve(0);
@@ -1510,7 +1523,7 @@ function s5Frame(dt){
   dline(GX0,gyv(base.V),GX1,gyv(base.V),S5C[0],1.5,[3,5]);txt('Vmax',GX0+6,gyv(base.V)-10,13,S5C[0],true,'left');
   dline(gxs(base.K),GY0,gxs(base.K),gyv(base.V/2),S5C[0],1.5,[3,4]);txt('Km',gxs(base.K),GY0+11,12.5,S5C[0],true);
   for(i=1;i<=3;i++){
-    if(!S5.show[i])continue;
+    if(!s5Show(i))continue;
     var c=s5Curve(i);
     labCurve(c.V,c.K,S5C[i],4.5,i===3?[9,6]:null);
     if(i===1&&I0>1){dline(gxs(c.K),GY0,gxs(c.K),gyv(c.V/2),S5C[1],1.5,[3,4]);txt('Km′',gxs(c.K),GY0+11,12,S5C[1],true)}
@@ -1518,32 +1531,33 @@ function s5Frame(dt){
   }
   labCurve(base.V,base.K,S5C[0],5);
   labDot(base.V,base.K,L5.S);
-  if(t>0&&S5.show[t]){var ca=s5Curve(t),vs=vcur(ca.V,ca.K,L5.S);circ(gxs(L5.S),gyv(vs),8,'#FACC15',S5C[t],3.5)}
+  if(t>0&&s5Show(t)){var ca=s5Curve(t),vs=vcur(ca.V,ca.K,L5.S);circ(gxs(L5.S),gyv(vs),8,'#FACC15',S5C[t],3.5)}
   // leyenda de curvas
-  var ly=394,items=[[0,'sin inhibidor']];for(i=1;i<=3;i++)if(S5.show[i])items.push([i,S5N[i].replace('con inhibidor ','')]);
+  var ly=394,items=[[0,'sin inhibidor']];for(i=1;i<=3;i++)if(s5Show(i))items.push([i,S5N[i].replace('con inhibidor ','')]);
   items.forEach(function(q,j){var y=ly+j*22;dline(790,y,820,y,S5C[q[0]],4,q[0]===3?[7,5]:null);txt(q[1],826,y,12.5,S5C[q[0]],true,'left');hot('l5c'+q[0],960,y)});
-  if(S5.show[2]&&S5.show[3])txt('No competitivo e irreversible: misma curva.',810,520,12.5,'#7E22CE',true);
-  if(S5.show[2]&&S5.show[3])txt('Se distinguen retirando el inhibidor.',810,538,12.5,'#7E22CE',true);
+  if(s5Show(2)&&s5Show(3))txt('No competitivo e irreversible: misma curva.',810,520,12.5,'#7E22CE',true);
+  if(s5Show(2)&&s5Show(3))txt('Se distinguen retirando el inhibidor.',810,538,12.5,'#7E22CE',true);
+  hotT('l5dist','Cómo distinguirlos en la gráfica',810,108,12.5,'#1F2937','center');
   setLeg(t===3?['enz','sub','pro','ora',['#9CA3AF','Enzima inactivada']]:t>0?['enz','sub','pro','ora']:['enz','sub','pro']);
   var h;
   if(t===0)h='<b>Sin inhibidor en la mezcla.</b> Curva normal: sube, se aplana y alcanza la Vmax. Elige un tipo de inhibidor para ver qué ocurre en la mezcla y activa las curvas que quieras comparar en la gráfica.';
-  else if(t===1)h='<b>Inhibidor competitivo.</b> Se parece al sustrato y se une al <b>centro activo</b>: compite con él. Si añades mucho sustrato, desplaza al inhibidor y se alcanza <b>la misma Vmax</b>; solo hace falta más sustrato (la <b>Km aumenta</b>). Es reversible.';
-  else if(t===2)h='<b>Inhibidor no competitivo.</b> Se une a <b>otro lugar</b> de la enzima y deforma el centro activo: el sustrato ya no se une bien. Añadir sustrato no lo soluciona: la <b>Vmax baja</b> y la Km no cambia. Es reversible.';
+  else if(t===1)h='<b>Inhibidor competitivo.</b> Se parece al sustrato y se une al <b>centro activo</b>: compite con él. Si añades mucho sustrato, desplaza al inhibidor y se alcanza <b>la misma Vmax</b>; solo hace falta más sustrato: la <b>Km aumenta</b>, es decir, <b>disminuye la afinidad</b> de la enzima por el sustrato. Es reversible.';
+  else if(t===2)h='<b>Inhibidor no competitivo.</b> Se une a <b>otro lugar</b> de la enzima, distinto del centro activo, y <b>no compite</b> con el sustrato; deforma el centro activo y el sustrato ya no se une bien. Añadir sustrato no lo soluciona: la <b>Vmax baja</b> y la Km no cambia. Es reversible.';
   else h='<b>Inhibidor irreversible.</b> Se une al centro activo con un <b>enlace covalente permanente</b>: la enzima queda inactivada. No se recupera ni con más sustrato ni retirando el inhibidor; la Vmax baja a medida que se inactivan más enzimas.';
   setInfo(h);
 }
 function s5Enter(){infoLast=''}
-function s5Refresh(){[1,2,3].forEach(function(i){$('s5c'+i).className=S5.show[i]?'on':''})}
+function s5Refresh(){$('s5cmp').className=S5.cmp?'on':''}
 function s5Type(t){
   L5.type=t;L5.Ki=KIT[t];sel(['s5t0','s5t1','s5t2','s5t3'],t);
-  if(t>0){S5.show[t]=1;s5Refresh()}
+  s5Refresh();
   L5.enz.forEach(function(e){if(e.st==='ei'||e.st==='dead'||e.st==='flyI')e.st='free'});
   labSyncInh(L5);labRearm(L5);
 }
 function s5Build(){
   sel(['s5t0','s5t1','s5t2','s5t3'],0);
   [0,1,2,3].forEach(function(i){$('s5t'+i).onclick=function(){s5Type(i)}});
-  [1,2,3].forEach(function(i){$('s5c'+i).onclick=function(){S5.show[i]=S5.show[i]?0:1;s5Refresh()}});
+  $('s5cmp').onclick=function(){S5.cmp=S5.cmp?0:1;s5Refresh()};
   $('s5s').oninput=function(){L5.S=+this.value;$('s5sv').textContent=this.value;labRearm(L5)};
   $('s5i').oninput=function(){L5.I=+this.value;$('s5iv').textContent=this.value;labRearm(L5)};
   $('s5mx').onclick=function(){$('s5s').value=100;L5.S=100;$('s5sv').textContent='100';labRearm(L5)};
@@ -1621,10 +1635,11 @@ function s6Frame(dt){
   q3flush();
   /* etiquetas */
   var tc=pr3(TRC),ts=pr3(TRS),tsl=pr3(slot);
-  hotT('c6cof','Cofactor',tc.x,tc.y-62,15,'#2B4C80','center');
+  hotT('c6cof',S6.cof===1?'Cofactor: ion metálico':S6.cof===2?'Cofactor: coenzima':'Cofactor: ninguno',tc.x,tc.y-62,15,'#2B4C80','center');
   if(S6.cof===0)txt('nada',tc.x,tc.y+8,14,'#9AA3B0',false);
+  if(ion)txt('(ejemplo: Mg²⁺)',tc.x,tc.y+40,12,'#6B4300',false);
   if(coen){
-    if(S6.vit===1){txt('Vit B (dieta)',tc.x-70*tc.f/0.92*0.92,tc.y+40,12,'#6B4300',true);txt('coenzima',tc.x,tc.y+40,12,'#6B4300',false)}
+    if(S6.vit===1){txt('Vitamina (dieta)',tc.x-70*tc.f/0.92*0.92,tc.y+40,12,'#6B4300',true);txt('(ejemplo: NAD⁺)',tc.x+34,tc.y+58,12,'#6B4300',false)}
     else{var vq=pr3(add3(TRC,[-70,0,0]));redX(vq.x,vq.y,14,0.9);txt('falta la vitamina:',vq.x+30,tc.y+40,12.5,'#B91C1C',true);txt('no se forma coenzima',vq.x+30,tc.y+57,12.5,'#B91C1C',true)}
   }
   hotT('c6sub','Sustrato',ts.x,ts.y-62,15,'#7E3A8F','center');
@@ -1633,34 +1648,35 @@ function s6Frame(dt){
   if(!co||!co.at)txt('hueco del cofactor',tsl.x-30,tsl.y+78,11.5,'#2B4C80',false,'right');
   txt(h>0.5?'Holoenzima (activa)':'Apoenzima (parte proteica)',500,462,17,h>0.5?'#14532D':'#4B5563',true);
   hot('c6holo',500+(h>0.5?112:135),462);
-  txt('apoenzima + cofactor = holoenzima',500,484,13,'#6B7280',false);
+  txt('apoenzima + cofactor = holoenzima  ·  cofactor = ion metálico (inorgánico) o coenzima (orgánico)',500,484,12.5,'#6B7280',false);
   if(S6.cof===0&&t>0.5&&t<0.9){var rp=pr3(add3(sb,[0,52,0]));redX(rp.x,rp.y,28,seg(t,0.5,0.58)*(1-seg(t,0.82,0.9)))}
   if(!ok&&S6.cof!==0&&t>0.5&&t<0.9){var rp2=pr3(add3(sb,[0,52,0]));redX(rp2.x,rp2.y,28,seg(t,0.5,0.58)*(1-seg(t,0.82,0.9)))}
-  if(ion&&ok&&t>0.4&&t<0.8)txt('el ion ayuda a colocar y polarizar el sustrato, y no cambia',500,80,14.5,'#8A4F00',true);
-  if(coen&&ok&&t>=0.46&&t<0.66)txt('la coenzima recoge los H del sustrato: NAD⁺ → NADH',500,80,14.5,'#8A4F00',true);
-  if(coen&&ok&&t>0.85)txt('la coenzima se regenera en otra reacción (NADH → NAD⁺)',500,80,14.5,'#8A4F00',true);
-  s6Box(20,505,310,125,'Ion metálico',['Cofactor inorgánico (Mg²⁺, Fe²⁺, Cu²⁺…)','Interviene en la catálisis','Al terminar, queda igual'],ion,'c6ion');
-  s6Box(340,505,330,125,'Coenzima',['Cofactor orgánico, derivado de una','vitamina B (de la dieta)','Se modifica: NAD⁺ → NADH','y se regenera en otra reacción'],coen,'c6coen');
+  /* leyenda del paso en curso (los símbolos son ejemplos) */
+  var stg=null;
+  if(ion&&ok)stg=t<0.3?'1 · El cofactor (un ion) se une a la apoenzima: holoenzima':t<0.46?'2 · Entra el sustrato':t<0.62?'3 · Catálisis: el ion ayuda a colocar y polarizar el sustrato':'4 · Sale el producto; el ion y la enzima quedan intactos';
+  else if(coen&&ok)stg=t<0.3?'1 · La coenzima (cofactor orgánico) se une a la apoenzima':t<0.46?'2 · Entra el sustrato':t<0.62?'3 · La coenzima recoge los H del sustrato (ejemplo: NAD⁺ → NADH)':t<0.8?'4 · Sale el producto; la enzima queda intacta':'5 · La coenzima se separa y se regenera en otra reacción (ejemplo: NADH → NAD⁺)';
+  else if(S6.cof===0&&t>0.3)stg='Sin cofactor: el sustrato se acerca, pero la apoenzima no lo transforma';
+  else if(coen&&!ok&&t>0.3)stg='Sin vitamina no hay coenzima: la apoenzima no lo transforma';
+  if(stg)txt(stg,500,80,14.5,'#8A4F00',true);
+  s6Box(20,505,310,125,'Ion metálico',['Cofactor inorgánico','Ejemplos: Mg²⁺, Fe²⁺, Cu²⁺…','Varios oligoelementos actúan así','Al terminar, se recupera'],ion,'c6ion');
+  s6Box(340,505,330,125,'Coenzima',['Cofactor orgánico','Ejemplos: NAD⁺, FAD, coenzima A','Se modifica y se regenera','Muchas derivan de vitaminas (grupo B)'],coen,'c6coen');
+  /* panel general (no depende de ninguna coenzima concreta) */
+  ctx.save();rr(690,505,290,125,12);ctx.fillStyle='#F8FAFC';ctx.fill();ctx.strokeStyle='#CBD5E1';ctx.lineWidth=1.5;ctx.stroke();ctx.restore();
+  txt('Idea general',706,529,17,'#475569',true,'left');hot('c6pop',960,529);
   if(coen){
-    var act=S6.vit===1?8:2;
-    CAM.cx=832;CAM.cy=585;CAM.s=1;var q;
-    var Zl=ezModel(0,true);
-    withCam(0,0.35,function(){for(q=0;q<8;q++){var on=q<act;ezAt(Zl,[(q-3.5)*37,0,0],0.095,{amp:0.6},{gray:on?0:1,ph:q})}
-    q3flush()});
-    txt('Enzimas de la célula que usan esta coenzima',832,508,12.5,'#5B6472',true);hot('c6pop',990,508);
-    txt('Activas: '+act+' de 8',832,625,15,act===8?'#14532D':'#B91C1C',true);
-    if(S6.vit===0)txt('el metabolismo se resiente',832,538,13,'#B91C1C',true);
+    var allOn=S6.vit===1;
+    CAM.cx=835;CAM.cy=578;CAM.s=1;var q,Zl=ezModel(0,true);
+    withCam(0,0.35,function(){for(q=0;q<6;q++)ezAt(Zl,[(q-2.5)*40,0,0],0.095,{amp:0.6},{gray:allOn?0:1,ph:q});q3flush()});
+    txt(allOn?'Con coenzima: enzimas activas':'Sin vitamina: enzimas inactivas',835,616,12.5,allOn?'#14532D':'#B91C1C',true);
   } else {
-    ctx.save();rr(690,505,290,125,12);ctx.fillStyle='#F8FAFC';ctx.fill();ctx.strokeStyle='#CBD5E1';ctx.lineWidth=1.5;ctx.stroke();ctx.restore();
-    txt('Apoenzima + cofactor',835,540,15,'#475569',true);txt('= holoenzima',835,562,15,'#475569',true);txt('Sin el cofactor, la enzima no funciona',835,596,12.5,'#6B7280',false);
+    txt('Cofactor = parte no proteica',706,558,13.5,'#475569',false,'left');txt('Tipos: ion metálico o coenzima',706,582,13.5,'#475569',false,'left');txt('Apoenzima + cofactor = holoenzima',706,606,13.5,'#475569',false,'left');
   }
   hint3();
   var msg;
-  if(S6.cof===0)msg='<b>Sin cofactor.</b> La parte proteica sola (la <b>apoenzima</b>) no puede catalizar: el sustrato se acerca, pero no hay reacción. Algunas enzimas necesitan un componente <b>no proteico</b>, el <b>cofactor</b>, para funcionar.';
-  else if(ion)msg='<b>Ion metálico</b> (Fe²⁺, Cu²⁺, Mg²⁺, Mn²⁺, K⁺…). Al unirse a la apoenzima forma la <b>holoenzima</b>, ya activa. El cofactor interviene en la catálisis (ayuda a colocar y polarizar el sustrato) y, al terminar, tanto el ion como la enzima <b>quedan intactos</b>.';
-  else if(S6.vit===0)msg='<b>Déficit de vitamina B.</b> Muchas coenzimas derivan de vitaminas, sobre todo del grupo B, que el organismo no fabrica en cantidad suficiente. Sin la vitamina no hay coenzima: las enzimas que dependen de ella se quedan como apoenzima y <b>el metabolismo falla</b> (de ahí las enfermedades por déficit vitamínico).';
-  else msg='<b>Coenzima</b> (cofactor orgánico: NAD⁺, FAD, coenzima A…), derivada de una vitamina de la dieta. Se une a la apoenzima y forma la holoenzima. A diferencia del ion, <b>se modifica en la reacción</b>: el NAD⁺ recoge los H del sustrato y pasa a NADH, que después se regenera en otra reacción y se reutiliza.';
-  setInfo(msg);
+  if(S6.cof===0)msg='<b>Sin cofactor.</b> Algunas enzimas no pueden funcionar solas: necesitan un componente <b>no proteico</b>, el <b>cofactor</b>. Sin él, la parte proteica sola (la <b>apoenzima</b>) no puede catalizar: el sustrato se acerca, pero no hay reacción.<br>Hay <b>dos tipos de cofactor</b>: los <b>iones metálicos</b> (inorgánicos) y las <b>coenzimas</b> (orgánicas). Elige uno para verlo.';
+  else if(ion)msg='<b>Cofactor: ion metálico</b> (cofactor inorgánico; ejemplos: Fe²⁺, Cu²⁺, Mg²⁺, Mn²⁺, K⁺). Varios de los oligoelementos de la dieta actúan así.<br>1) Se une a la apoenzima y forma la <b>holoenzima</b>, ya activa. 2) Participa en la catálisis: ayuda a colocar y polarizar el sustrato o a intercambiar electrones (cambios redox). 3) Al terminar se recupera y la enzima sale <b>intacta</b>.';
+  else if(S6.vit===0)msg='<b>Falta la vitamina.</b> Muchas coenzimas derivan de vitaminas, sobre todo del grupo B, que el organismo no fabrica en cantidad suficiente y toma con la dieta.<br>Sin la vitamina no se forma la coenzima: las enzimas que dependen de ella quedan como apoenzima (inactivas) y <b>el metabolismo se resiente</b>. De ahí las enfermedades por déficit de vitaminas.';
+  else msg='<b>Cofactor: coenzima</b> (cofactor <b>orgánico</b>; ejemplos: NAD⁺, FAD, coenzima A).<br>1) Se une a la apoenzima y forma la <b>holoenzima</b>. 2) En la reacción recoge átomos del sustrato: en el ejemplo, el NAD⁺ recoge H y pasa a NADH. 3) A diferencia de la enzima, que sale intacta, la coenzima <b>se modifica</b>. 4) <i>Ampliación:</i> no se consume; se regenera en otra reacción (NADH → NAD⁺) y se reutiliza.<br>Muchas coenzimas derivan de vitaminas, sobre todo del grupo B.';  setInfo(msg);
   setLeg([['#E1E6EC','Apoenzima (inactiva)'],['#74BDEF','Holoenzima (activa)'],['#F59E0B','Cofactor'],LEGC.sub,LEGC.pro]);
 }
 function s6Restart(){S6.t=0;S6.playing=true;$('s6pl').textContent='⏸';$('s6sl').value=0}
@@ -1676,7 +1692,7 @@ function s6Build(){
 /* ============================================================
    ESTACIÓN 6 · Alosterismo (3D)
    ============================================================ */
-var S7={view:0,eff:0,c:60,cyc:0,dec:false,okc:true,form:0,k:0,dock:0,last:1,pop:[],k2:1,hi:0,cmpT:0};
+var S7={view:0,eff:0,c:60,cyc:0,dec:false,okc:true,form:0,k:0,dock:0,last:1,pop:[],k2:1,hi:0,cmpT:0,mode:1,man:0};
 var W7={sc:0.95,eo:[-60,-70,0],efx:[360,150,0]};
 function s7P(){return S7.eff===0?0.5:S7.eff===1?0.5+0.48*S7.c/100:0.5-0.48*S7.c/100}
 function s7Init(){S7.pop=[];for(var i=0;i<12;i++)S7.pop.push({on:Math.random()<0.5,k:0.5,t:rnd(1,4)})}
@@ -1684,14 +1700,29 @@ function s7Init(){S7.pop=[];for(var i=0;i<12;i++)S7.pop.push({on:Math.random()<0
 function s7Eff3(p,sign,al){q3s(p,19,sign>0?AMB:h2r('#EA580C'),al===undefined?1:al)}
 function s7EffTag(p,sign){tag3(p,sign>0?'+':'−','#fff',22,0,0)}
 function s7Site(EO,sc){return add3(EO,[150*sc,55*sc,0])}
+function s7Flip(){S7.man=1-S7.man;S7.form=S7.man;S7.cyc=0.06;S7.dec=false}
+/* interruptor de conformación (dibujado en el lienzo) */
+function s7Switch(){
+  if(S7.mode!==1)return;
+  var x=40,y=402,w=190,h=46,lk=S7.eff>0,kn=1-S7.k;
+  ctx.save();ctx.globalAlpha=lk?0.5:1;
+  rr(x,y,w,h,h/2);ctx.fillStyle=mixc('#9CA3AF','#16A34A',kn);ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#1F2937';ctx.stroke();
+  if(kn>0.5)txt('ACTIVA',x+h*0.55+(w-h)*0.5-6,y+h/2+1,14,'#fff',true);else txt('INACTIVA',x+w-(w-h)*0.5-h*0.55+6,y+h/2+1,14,'#fff',true);
+  var kx=x+4+kn*(w-h);circ(kx+(h-8)/2,y+h/2,(h-8)/2,'#fff','#1F2937',3);
+  ctx.restore();
+  hotT('s7sw','Interruptor de conformación',x,y-14,13,'#1F2937','left');
+  if(lk)txt('bloqueado: el efector fija la forma',x,y+h+16,12,'#B45309',true,'left');
+  else{txt('pulsa para cambiar la forma',x,y+h+16,12,'#5B6472',false,'left');S1.hits.push({x:x,y:y,w:w,h:h,fn:s7Flip})}
+}
 function s7Frame(dt){
   v3Update(dt,1.0);
   if(S7.view===1){s7Cmp(dt);return}
   var p=s7P(),sc=W7.sc,EO=W7.eo,Z=ezModel(0,false);
   S7.cyc+=dt/6;
-  if(S7.cyc>=1){S7.cyc-=1;S7.dec=false;if(S7.eff===0)S7.form=Math.random()<0.5?0:1}
+  if(S7.cyc>=1){S7.cyc-=1;S7.dec=false;if(S7.eff===0&&S7.mode===0)S7.form=Math.random()<0.5?0:1}
   S7.dock+=((S7.eff>0?1:0)-S7.dock)*Math.min(1,dt*2.2);
   if(S7.eff>0&&S7.dock>0.9)S7.form=S7.eff===1?0:1;
+  else if(S7.eff===0&&S7.mode===1&&S7.dock<0.5)S7.form=S7.man;
   S7.k+=(S7.form-S7.k)*Math.min(1,dt*4);
   var u=S7.cyc;
   if(u>=0.25&&!S7.dec){S7.dec=true;S7.okc=S7.k<0.5}
@@ -1725,11 +1756,15 @@ function s7Frame(dt){
   lab3i(add3(EO,[-30*sc,130*sc,0]),'centro activo',-120,-70,'#2B4C80',14,'s7ca');
   lab3i(site,'sitio alostérico',90,-70,'#8A4F00',14,'s7sit');
   hotT('s7efs','efectores',ts.x,ts.y-48,13,'#5B6472','center');
+  {var pc0=pr3(add3(EO,[0,128*sc,0])),mid={x:(pc0.x+ss.x)/2,y:(pc0.y+ss.y)/2};
+   ctx.save();ctx.strokeStyle='rgba(180,83,9,'+(0.35+0.4*Math.abs(S7.k-S7.form))+')';ctx.lineWidth=2.5;ctx.setLineDash([6,5]);ctx.beginPath();ctx.moveTo(ss.x,ss.y);ctx.lineTo(pc0.x,pc0.y);ctx.stroke();ctx.restore();
+   txt('el cambio se transmite',mid.x+4,mid.y+36,11.5,'#8A4F00',false);hot('s7con',mid.x+112,mid.y+36)}
+  s7Switch();
   if(S7.eff===0&&dk<0.02)txt('ninguno',ts.x,ts.y+36,12,'#9CA3AF',false);
   var act=kk<0.35,ina=kk>0.65;
   txt(act?'forma ACTIVA':ina?'forma INACTIVA':'cambiando de forma…',420,92,22,act?'#14532D':ina?'#B91C1C':'#4B5563',true);
   hot('s7form',420+(act?95:ina?110:130),92);
-  txt(S7.eff===0?'Sin efector: la enzima pasa de una forma a otra':S7.eff===1?'Con el activador unido, se queda en la forma activa':'Con el inhibidor unido, se queda en la forma inactiva',420,118,13.5,'#5B6472',false);
+  txt(S7.eff===0?(S7.mode===1?'Sin efector: tú decides la forma con el interruptor':'Sin efector: la enzima pasa de una forma a otra'):S7.eff===1?'Con el activador unido, se queda en la forma activa':'Con el inhibidor unido, se queda en la forma inactiva',420,118,13.5,'#5B6472',false);
   /* población */
   frame0(40,490,920,140,'');
   txt('Muchas moléculas de la misma enzima en la célula: cuántas están activas depende de la cantidad de efector',500,506,13.5,'#5B6472',true);hot('s7pop',958,506);
@@ -1746,10 +1781,10 @@ function s7Frame(dt){
   txt('actividad ≈ '+Math.round(p*100)+' %',420,611,15,'#1F2937',true);
   hint3();
   var msg;
-  if(S7.eff===0)msg='<b>Sin efector.</b> Una enzima alostérica puede adoptar dos formas: una <b>activa</b> (centro activo abierto al sustrato) y otra <b>inactiva</b>. Sin efector coexisten las dos: unas veces el sustrato entra y otras rebota. Añade un activador y un inhibidor.';
-  else if(S7.eff===1)msg='<b>Efector activador.</b> Se une a un lugar <b>distinto del centro activo</b> (el sitio alostérico) y <b>estabiliza la forma activa</b>: el centro activo queda abierto y el sustrato entra. Es <b>reversible</b>: si se retira el efector, vuelve a haber de las dos formas.';
-  else msg='<b>Efector inhibidor.</b> Se une al sitio alostérico y <b>estabiliza la forma inactiva</b>: el centro activo cambia de forma y el sustrato no encaja. Es un mecanismo <b>rápido y reversible</b> (por ejemplo, el producto final de una ruta puede frenar la primera enzima de esa ruta).';
-  setInfo(msg);
+  if(S7.eff===0&&S7.mode===1)msg='<b>Tú controlas la forma.</b> Una enzima alostérica puede adoptar <b>dos conformaciones</b>. En la <b>forma activa</b> el centro activo está abierto y el sustrato entra y reacciona. En la <b>forma inactiva</b> el centro activo cambia de forma y el sustrato no encaja. Pulsa el interruptor para pasar de una a otra y observa el centro activo.<br>En la célula no hay interruptor: el cambio lo provocan los <b>efectores</b>, que se unen al <b>sitio alostérico</b>, un lugar distinto del centro activo. Prueba con un activador y con un inhibidor.';
+  else if(S7.eff===0)msg='<b>Sin efector.</b> La enzima alostérica pasa de una conformación a otra por sí sola: unas veces está activa (el sustrato entra) y otras inactiva (el sustrato rebota). Los <b>efectores</b> se unen al <b>sitio alostérico</b>, fuera del centro activo, y cambian ese reparto. Prueba con un activador y con un inhibidor.';
+  else if(S7.eff===1)msg='<b>Efector activador.</b> Se une al <b>sitio alostérico</b> (distinto del centro activo) y <b>estabiliza la forma activa</b>: el centro activo queda abierto y el sustrato entra. El efector actúa como un interruptor que mantiene la enzima activa: el interruptor queda bloqueado. Es <b>reversible</b>: si se retira el efector, vuelve a haber de las dos formas.';
+  else msg='<b>Efector inhibidor.</b> Se une al <b>sitio alostérico</b> y <b>estabiliza la forma inactiva</b>: el centro activo cambia de forma y el sustrato no encaja, aunque haya mucho. El interruptor queda bloqueado en «inactiva». Es un mecanismo <b>rápido y reversible</b> (por ejemplo, el producto final de una ruta puede frenar la primera enzima de esa ruta).';  setInfo(msg);
   setLeg(['enz','sub','pro',['#F59E0B','Efector activador'],['#EA580C','Efector inhibidor']]);
 }
 /* vista 2: alostérico frente a competitivo */
@@ -1796,6 +1831,7 @@ function s7View(v){S7.view=v;sel(['s7v0','s7v1'],v);$('s7a').className='sec'+(v=
 function s7Build(){
   sel(['s7e0','s7e1','s7e2'],0);
   [0,1,2].forEach(function(i){$('s7e'+i).onclick=function(){S7.eff=i;sel(['s7e0','s7e1','s7e2'],i);S7.cyc=0;S7.dec=false}});
+  [0,1].forEach(function(i){$('s7m'+i).onclick=function(){S7.mode=i;sel(['s7m0','s7m1'],i);S7.cyc=0;S7.dec=false;if(i===1)S7.form=S7.man}});sel(['s7m0','s7m1'],S7.mode);
   $('s7c').oninput=function(){S7.c=+this.value;$('s7cv').textContent=this.value};
   $('s7v0').onclick=function(){s7View(0)};$('s7v1').onclick=function(){s7View(1)};
   $('s7k0').onclick=function(){S7.hi=0;sel(['s7k0','s7k1'],0)};$('s7k1').onclick=function(){S7.hi=1;sel(['s7k0','s7k1'],1)};
@@ -2190,26 +2226,35 @@ INFO.l3km={t:'Km',img:function(){iCurve(function(x){return x/(15+x)},0,100,null,
 INFO.l3km2=INFO.l3km;
 ['Sin inhibidor','Con inhibidor competitivo','Con inhibidor no competitivo','Con inhibidor irreversible'].forEach(function(n,i){
   var P=[[['Qué es','La curva de referencia: sin ninguna sustancia que frene.'],['Forma','Sube, se aplana y alcanza la Vmax.'],['Úsala','Para comparar con las demás.']],
-    [['Cómo actúa','Ocupa el centro activo: compite con el sustrato.'],['Efecto','La Km aumenta (hace falta más sustrato); la Vmax es la misma.'],['Reversible','Sí: con mucho sustrato se supera.']],
-    [['Cómo actúa','Se une a otro lugar y deforma el centro activo.'],['Efecto','La Vmax baja; la Km no cambia.'],['Reversible','Sí: se recupera al retirar el inhibidor.']],
+    [['Cómo actúa','Ocupa el centro activo: compite con el sustrato por unirse a él.'],['Efecto','La Km aumenta (disminuye la afinidad de la enzima por el sustrato); la Vmax no cambia.'],['Reversible','Sí: con mucho sustrato se supera.']],
+    [['Cómo actúa','Se une a un sitio distinto del centro activo: no compite con el sustrato. Deforma el centro activo.'],['Efecto','La Vmax disminuye; la Km no cambia.'],['Reversible','Sí: se recupera al retirar el inhibidor.']],
     [['Cómo actúa','Enlace covalente permanente en el centro activo.'],['Efecto','La Vmax baja (enzimas inactivadas); no hay vuelta atrás.'],['Se distingue','Del no competitivo porque no se recupera al retirarlo.']]][i];
   INFO['l5c'+i]={t:n,pts:P}
 });
 
 /* ---------- estación 5 · cofactores y estación 6 · alosterismo ---------- */
-INFO.c6cof={t:'Cofactor',pts:[['Qué es','Componente no proteico que algunas enzimas necesitan para funcionar.'],['Tipos','Iones metálicos (inorgánicos) o coenzimas (orgánicas).'],['Sin él','La parte proteica sola (apoenzima) no cataliza.']]};
+INFO.c6cof={t:'Cofactor',pts:[['Qué es','Componente no proteico que algunas enzimas necesitan para funcionar.'],['Dos tipos','Iones metálicos (cofactores inorgánicos) y coenzimas (cofactores orgánicos).'],['Sin él','La parte proteica sola (apoenzima) no cataliza. Con él forma la holoenzima, activa.']]};
 INFO.c6sub={t:'Sustrato',img:function(){iSubCl(0,260,90,1.4,true)},pts:[['Qué es','La molécula sobre la que actúa la enzima.'],['Con cofactor','Entra, reacciona y sale como producto.'],['Sin cofactor','Se acerca, pero la enzima no lo transforma.']]};
-INFO.c6holo={t:'Apoenzima y holoenzima',pts:[['Apoenzima','Solo la parte proteica: inactiva.'],['Holoenzima','Apoenzima + cofactor: activa.'],['Ion o coenzima','El ion queda igual; la coenzima se modifica y se regenera.']]};
-INFO.c6ion={t:'Ion metálico',pts:[['Qué es','Cofactor inorgánico: Mg²⁺, Fe²⁺, Cu²⁺, Mn²⁺, K⁺…'],['Qué hace','Interviene en la catálisis: ayuda a colocar y polarizar el sustrato.'],['Al terminar','Queda igual, y la enzima también.']]};
-INFO.c6coen={t:'Coenzima',pts:[['Qué es','Cofactor orgánico, derivado de una vitamina (sobre todo del grupo B).'],['Qué hace','Transporta átomos o grupos: el NAD⁺ recoge los H del sustrato y pasa a NADH.'],['Después','Se regenera en otra reacción y se reutiliza. Sin la vitamina, no hay coenzima.']]};
-INFO.c6pop={t:'Enzimas que usan la coenzima',pts:[['Qué ves','Ocho enzimas de la célula que dependen de la misma coenzima.'],['Con vitamina','Las ocho están activas.'],['Sin vitamina','Casi todas quedan como apoenzima: el metabolismo falla (déficit vitamínico).']]};
-INFO.s7ca={t:'Centro activo',img:function(){iPocket({x:260,y:70,sub:{A:[-17,18],B:[17,18]},bonds:1,closed:1})},pts:[['Qué es','El hueco donde se une el sustrato.'],['En la forma activa','Está abierto: el sustrato entra.'],['En la forma inactiva','Cambia de forma (se cierra) y el sustrato no encaja.']]};
+INFO.c6holo={t:'Apoenzima y holoenzima',pts:[['Apoenzima','Solo la parte proteica: inactiva.'],['Holoenzima','Apoenzima + cofactor: activa.'],['El cofactor','Puede ser un ion metálico o una coenzima.']]};
+INFO.c6ion={t:'Ion metálico (cofactor inorgánico)',pts:[['Ejemplos','Mg²⁺, Fe²⁺, Cu²⁺, Mn²⁺, K⁺… (son solo ejemplos). Varios oligoelementos de la dieta actúan así.'],['Qué hace','Participa en la catálisis: ayuda a colocar y polarizar el sustrato o a intercambiar electrones (cambios redox).'],['Al terminar','El ion se recupera y la enzima sale intacta.']]};
+INFO.c6coen={t:'Coenzima (cofactor orgánico)',pts:[['Qué es','Cofactor de naturaleza orgánica. Ejemplos: NAD⁺, FAD y coenzima A (el dibujo usa el NAD⁺ como ejemplo).'],['Qué hace','Se une a la apoenzima y, en la reacción, recoge átomos del sustrato: el NAD⁺ recoge H y pasa a NADH.'],['Se modifica','A diferencia de la enzima, que sale intacta. No se consume: se regenera en otra reacción y se reutiliza (ampliación).'],['Origen','Muchas derivan de vitaminas, sobre todo del grupo B, que se toman con la dieta.']]};
+INFO.c6pop={t:'Idea general',pts:[['Cofactor','Parte no proteica necesaria para que algunas enzimas funcionen: ion metálico o coenzima.'],['Con coenzima','Las enzimas que la necesitan forman la holoenzima y están activas.'],['Sin vitamina','No se forma la coenzima: esas enzimas quedan como apoenzima (inactivas) y el metabolismo se resiente. Es un esquema general, no una enzima concreta.']]};INFO.s7ca={t:'Centro activo',img:function(){iPocket({x:260,y:70,sub:{A:[-17,18],B:[17,18]},bonds:1,closed:1})},pts:[['Qué es','El hueco donde se une el sustrato.'],['En la forma activa','Está abierto: el sustrato entra.'],['En la forma inactiva','Cambia de forma (se cierra) y el sustrato no encaja.']]};
 INFO.s7sit={t:'Sitio alostérico',pts:[['Qué es','Lugar de la enzima distinto del centro activo, donde se une el efector.'],['Qué ocurre','Al unirse, la enzima cambia de forma y con ella el centro activo.'],['Reversible','Si se retira el efector, vuelven las dos formas.']]};
 INFO.s7efs={t:'Efectores',pts:[['Activador (+)','Estabiliza la forma activa.'],['Inhibidor (−)','Estabiliza la forma inactiva.'],['Rápido y reversible','Por ejemplo, el producto final de una ruta puede frenar su primera enzima.']]};
 INFO.s7form={t:'Forma activa e inactiva',pts:[['Activa','Centro activo abierto: el sustrato entra y reacciona.'],['Inactiva','Centro activo cerrado: el sustrato rebota.'],['Sin efector','La enzima pasa de una forma a otra al azar.']]};
 INFO.s7pop={t:'Población de enzimas',pts:[['Qué ves','Doce moléculas de la misma enzima.'],['Qué cambia','El efector modifica cuántas están en forma activa.'],['Actividad','Es la proporción de enzimas activas.']]};
 INFO.s7cmpA={t:'Inhibidor competitivo',img:function(){iPocket({x:260,y:70,closed:0});iAt(244,64,18,'#F59E0B');iAt(276,64,18,'#F59E0B')},pts:[['Dónde se une','Al centro activo.'],['Forma de la enzima','No cambia.'],['Con mucho sustrato','Se puede superar.']]};
 INFO.s7cmpB={t:'Efector alostérico inhibidor',pts:[['Dónde se une','A otro sitio distinto del centro activo.'],['Forma de la enzima','Cambia, y el centro activo se cierra.'],['Con mucho sustrato','Más sustrato no lo soluciona.']]};
+INFO.l5dist={t:'Cómo distinguir los inhibidores',img:function(){iCurve(function(x){return x/(15+x)},0,100,null,false,'[S]','#1D4ED8');ctx.save();ctx.strokeStyle='#C2410C';ctx.lineWidth=3.5;ctx.beginPath();for(var j=0;j<=90;j++){var x=j/90*100,y=158-(x/(45+x))*134;j?ctx.lineTo(60+x*4,y):ctx.moveTo(60+x*4,y)}ctx.stroke();ctx.strokeStyle='#7E22CE';ctx.beginPath();for(var k=0;k<=90;k++){var x2=k/90*100,y2=158-(0.55*x2/(15+x2))*134;k?ctx.lineTo(60+x2*4,y2):ctx.moveTo(60+x2*4,y2)}ctx.stroke();ctx.restore();txt('competitivo',360,52,12.5,'#C2410C',true,'left');txt('no competitivo',360,118,12.5,'#7E22CE',true,'left')},
+  pts:[['Competitivo','Sube la Km (menor afinidad por el sustrato) y la Vmax no cambia.'],['No competitivo','La Km no cambia y la Vmax disminuye.'],['Por qué','El competitivo se une al centro activo y compite con el sustrato; el no competitivo se une a otro sitio y no compite.']]};
+
+INFO.s7sw={t:'Interruptor de conformación',img:function(){iPocket({x:130,y:62,s:0.62,closed:0,sub:{A:[-17,18],B:[17,18]},bonds:1});iPocket({x:390,y:62,s:0.62,closed:1,unf:0.0,chg:1,sub:null});txt('activa',130,176,15,'#14532D',true);txt('inactiva',390,176,15,'#B91C1C',true);txt('⇄',260,80,28,'#6B7280',true)},
+  pts:[['Qué es','Un mando para cambiar tú la conformación de la enzima: activa o inactiva.'],['Qué ves','Activa: centro activo abierto y el sustrato reacciona. Inactiva: el centro activo cambia de forma y el sustrato rebota.'],['En la célula','No hay interruptor: lo mueve un efector unido al sitio alostérico. Con un efector, el interruptor queda bloqueado.']]};
+INFO.s7con={t:'El cambio se transmite',pts:[['Qué ocurre','El sitio alostérico y el centro activo están en la misma proteína.'],['Consecuencia','Lo que se une al sitio alostérico cambia la forma de toda la enzima, también la del centro activo.'],['Por eso','Un efector puede activar o inhibir sin tocar el centro activo.']]};
+INFO.l3kmb={t:'Km baja',img:function(){iCurve(function(x){return x/(15+x)},0,100,null,false,'[S]','#1D4ED8');ctx.save();ctx.strokeStyle='#1D4ED8';ctx.setLineDash([4,4]);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(60,18+140-0.5*134);ctx.lineTo(60+400*15/100,18+140-0.5*134);ctx.lineTo(60+400*15/100,158);ctx.stroke();ctx.restore();txt('Km baja',60+400*15/100,172,12,'#1D4ED8',true)},
+  pts:[['Qué significa','La enzima llega a la mitad de su velocidad máxima (½ Vmax) con poco sustrato.'],['Afinidad','Mucha: se une al sustrato con facilidad.'],['En la mezcla','Las enzimas se ocupan enseguida, incluso con [S] baja.']]};
+INFO.l3kma={t:'Km alta',img:function(){iCurve(function(x){return x/(45+x)},0,100,null,false,'[S]','#C2410C');ctx.save();ctx.strokeStyle='#C2410C';ctx.setLineDash([4,4]);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(60,18+140-0.5*134);ctx.lineTo(60+400*45/100,18+140-0.5*134);ctx.lineTo(60+400*45/100,158);ctx.stroke();ctx.restore();txt('Km alta',60+400*45/100,172,12,'#C2410C',true)},
+  pts:[['Qué significa','Hace falta mucho sustrato para llegar a ½ Vmax.'],['Afinidad','Poca: se une al sustrato con más dificultad.'],['En la mezcla','Las enzimas tardan en ocuparse: necesitan [S] alta para saturarse.']]};
 
 /* ============================================================
    Control general
