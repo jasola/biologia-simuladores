@@ -29,6 +29,10 @@
   .sec.show{display:flex}
   .lab{font-size:11.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin-bottom:-3px}
   .grid{display:grid;gap:5px}
+  .rw{display:grid;grid-template-columns:100px 1fr;align-items:center;gap:6px}
+  .rw .lab{margin:0;font-size:10.5px;line-height:1.15}
+  .rw .grid{gap:3px}.rw .grid button{padding:3px 2px;font-size:11.5px;border-width:1.5px}
+  #s8des{display:flex;flex-direction:column;gap:5px}
   .g3{grid-template-columns:repeat(3,1fr)} .g2{grid-template-columns:repeat(2,1fr)} .g4{grid-template-columns:repeat(4,1fr)}
   .grid button{text-align:center;padding:4px 3px;font-size:12.5px;line-height:1.15}
   .row{display:flex;gap:8px;align-items:center}
@@ -198,21 +202,14 @@
     <div class="ctl" id="c8">
       <div class="grid g2"><button id="s8v0">Diseñar mi enzima</button><button id="s8v1">Mapa de enzimas reales</button></div>
       <div id="s8des">
-      <div class="lab">1 · Función (qué reacción cataliza)</div>
-      <div class="grid g2"><button id="s8f0">Romper con agua</button><button id="s8f1">Unir con ATP</button><button id="s8f2">Oxidar / reducir</button><button id="s8f3">Pasar un grupo</button><button id="s8f4">Romper sin agua</button><button id="s8f5">Reorganizar</button></div>
-      <div class="lab">2 · Sustrato sobre el que actúa</div>
-      <div class="grid g2"><button id="s8s0">Glúcidos</button><button id="s8s1">Lípidos</button><button id="s8s2">Proteínas</button><button id="s8s3">Ácidos nucleicos</button></div>
-      <div class="grid g2"><button id="s8e0">Muy específica</button><button id="s8e1">Poco específica</button></div>
-      <div class="lab">3 · Temperatura óptima</div>
-      <div class="grid g4"><button id="s8t0">10 °C</button><button id="s8t1">25 °C</button><button id="s8t2">37 °C</button><button id="s8t3">75 °C</button></div>
-      <div class="lab">4 · pH óptimo</div>
-      <div class="grid g4"><button id="s8p0">≈ 2</button><button id="s8p1">≈ 5</button><button id="s8p2">≈ 7</button><button id="s8p3">≈ 8,5</button></div>
-      <div class="lab">5 · Afinidad por el sustrato</div>
-      <div class="grid g2"><button id="s8a0">Alta (Km baja)</button><button id="s8a1">Baja (Km alta)</button></div>
-      <div class="lab">6 · Cofactor</div>
-      <div class="grid g3"><button id="s8c0">Ninguno</button><button id="s8c1">Ion metálico</button><button id="s8c2">Coenzima</button></div>
-      <div class="lab">7 · Alosterismo</div>
-      <div class="grid g2"><button id="s8o0">No</button><button id="s8o1">Sí</button></div>
+      <div class="rw"><div class="lab">1 · Función</div><div class="grid g3"><button id="s8f0">Romper con agua</button><button id="s8f1">Unir con ATP</button><button id="s8f2">Oxidar / reducir</button><button id="s8f3">Pasar un grupo</button><button id="s8f4">Romper sin agua</button><button id="s8f5">Reorganizar</button></div></div>
+      <div class="rw"><div class="lab">2 · Sustrato</div><div class="grid g4"><button id="s8s0">Glúcidos</button><button id="s8s1">Lípidos</button><button id="s8s2">Proteínas</button><button id="s8s3">Ác. nucleicos</button></div></div>
+      <div class="rw"><div class="lab">Especificidad</div><div class="grid g2"><button id="s8e0">Muy específica</button><button id="s8e1">Poco específica</button></div></div>
+      <div class="rw"><div class="lab">3 · Temperatura</div><div class="grid g4"><button id="s8t0">10 °C</button><button id="s8t1">25 °C</button><button id="s8t2">37 °C</button><button id="s8t3">75 °C</button></div></div>
+      <div class="rw"><div class="lab">4 · pH óptimo</div><div class="grid g4"><button id="s8p0">≈ 2</button><button id="s8p1">≈ 5</button><button id="s8p2">≈ 7</button><button id="s8p3">≈ 8,5</button></div></div>
+      <div class="rw"><div class="lab">5 · Afinidad</div><div class="grid g2"><button id="s8a0">Alta (Km baja)</button><button id="s8a1">Baja (Km alta)</button></div></div>
+      <div class="rw"><div class="lab">6 · Cofactor</div><div class="grid g3"><button id="s8c0">Ninguno</button><button id="s8c1">Ion metálico</button><button id="s8c2">Coenzima</button></div></div>
+      <div class="rw"><div class="lab">7 · Alosterismo</div><div class="grid g2"><button id="s8o0">No</button><button id="s8o1">Sí</button></div></div>
       </div>
     </div>
     <div class="info" id="info"></div>
