@@ -1578,6 +1578,22 @@ function s6Box(x,y,w,h,title,lines,on,id){
   if(id)hot(id,x+w-24,y+22);
   lines.forEach(function(l,i){txt(l,x+16,y+52+i*22,13.5,on?'#1F2937':'#94A3B8',on,'left')});
 }
+/* icono esquemático: apoenzima (proteína sola, hueco vacío) u holoenzima (proteína + cofactor en el hueco) */
+function s6Mini(x,y,r,holo,off){
+  ctx.save();ctx.globalAlpha=off?0.55:1;
+  circ(x,y,r,holo?'#74BDEF':'#E1E6EC','#3E5C7C',2.2);
+  var px=x-r*0.38,py=y-r*0.38,pr=r*0.4;
+  if(holo)circ(px,py,pr,'#F59E0B','#8A4F00',1.8);
+  else{ctx.setLineDash([3,3]);circ(px,py,pr,'#fff','#2B4C80',1.6);ctx.setLineDash([])}
+  ctx.restore();
+}
+function s6Cof(x,y,r,k,off){
+  ctx.save();ctx.globalAlpha=off?0.55:1;
+  if(k===0){ctx.setLineDash([3,3]);circ(x,y,r*0.8,'#fff','#94A3B8',1.6);ctx.setLineDash([])}
+  else if(k===1)circ(x,y,r*0.8,'#F59E0B','#8A4F00',1.8);
+  else{circ(x-r*0.55,y,r*0.55,'#F59E0B','#8A4F00',1.8);circ(x+r*0.55,y,r*0.55,'#F59E0B','#8A4F00',1.8);ctx.strokeStyle='#8A4F00';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-r*0.1,y);ctx.lineTo(x+r*0.1,y);ctx.stroke()}
+  ctx.restore();
+}
 function s6Frame(dt){
   v3Update(dt,1.0);
   if(S6.playing){S6.t+=dt/10;if(S6.t>=1){S6.t=1;S6.playing=false;$('s6pl').textContent='↻'}$('s6sl').value=Math.round(S6.t*1000)}
@@ -1646,10 +1662,10 @@ function s6Frame(dt){
   if(co&&co.at){tag3(co.p,ion?'Mg²⁺':(co.mod>0.5?'NADH':'NAD⁺'),'#3B2300',ion?13:12,ion?0:0,ion?0:-30)}
   else if(co&&!co.at)tag3(co.p,ion?'Mg²⁺':(co.mod>0.5?'NADH':'NAD⁺'),'#3B2300',12,0,-30);
   if(!co||!co.at)txt('hueco del cofactor',tsl.x-30,tsl.y+78,11.5,'#2B4C80',false,'right');
-  txt(h>0.5?'Holoenzima (activa)':'Apoenzima (parte proteica)',500,462,17,h>0.5?'#14532D':'#4B5563',true);
-  hot('c6holo',500+(h>0.5?112:135),462);
-  txt('apoenzima + cofactor = holoenzima  ·  cofactor = ion metálico (inorgánico) o coenzima (orgánico)',500,484,12.5,'#6B7280',false);
-  if(S6.cof===0&&t>0.5&&t<0.9){var rp=pr3(add3(sb,[0,52,0]));redX(rp.x,rp.y,28,seg(t,0.5,0.58)*(1-seg(t,0.82,0.9)))}
+  {var hol=h>0.5,pw=hol?330:340;
+   ctx.save();rr(500-pw/2,448,pw,30,15);ctx.fillStyle=hol?'#DCEFFB':'#EEF1F4';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=hol?'#2B7CB8':'#7B8794';ctx.stroke();ctx.restore();
+   txt(hol?'HOLOENZIMA = apoenzima + cofactor (activa)':'APOENZIMA = solo la parte proteica (inactiva)',500,464,14.5,hol?'#0B4A7A':'#4B5563',true);
+   hot('c6holo',500+pw/2-4,448)}  if(S6.cof===0&&t>0.5&&t<0.9){var rp=pr3(add3(sb,[0,52,0]));redX(rp.x,rp.y,28,seg(t,0.5,0.58)*(1-seg(t,0.82,0.9)))}
   if(!ok&&S6.cof!==0&&t>0.5&&t<0.9){var rp2=pr3(add3(sb,[0,52,0]));redX(rp2.x,rp2.y,28,seg(t,0.5,0.58)*(1-seg(t,0.82,0.9)))}
   /* leyenda del paso en curso (los símbolos son ejemplos) */
   var stg=null;
@@ -1660,24 +1676,22 @@ function s6Frame(dt){
   if(stg)txt(stg,500,80,14.5,'#8A4F00',true);
   s6Box(20,505,310,125,'Ion metálico',['Cofactor inorgánico','Ejemplos: Mg²⁺, Fe²⁺, Cu²⁺…','Varios oligoelementos actúan así','Al terminar, se recupera'],ion,'c6ion');
   s6Box(340,505,330,125,'Coenzima',['Cofactor orgánico','Ejemplos: NAD⁺, FAD, coenzima A','Se modifica y se regenera','Muchas derivan de vitaminas (grupo B)'],coen,'c6coen');
-  /* panel general (no depende de ninguna coenzima concreta) */
+  /* panel: apoenzima, cofactor y holoenzima (esquema siempre visible) */
   ctx.save();rr(690,505,290,125,12);ctx.fillStyle='#F8FAFC';ctx.fill();ctx.strokeStyle='#CBD5E1';ctx.lineWidth=1.5;ctx.stroke();ctx.restore();
-  txt('Idea general',706,529,17,'#475569',true,'left');hot('c6pop',960,529);
-  if(coen){
-    var allOn=S6.vit===1;
-    CAM.cx=835;CAM.cy=578;CAM.s=1;var q,Zl=ezModel(0,true);
-    withCam(0,0.35,function(){for(q=0;q<6;q++)ezAt(Zl,[(q-2.5)*40,0,0],0.095,{amp:0.6},{gray:allOn?0:1,ph:q});q3flush()});
-    txt(allOn?'Con coenzima: enzimas activas':'Sin vitamina: enzimas inactivas',835,616,12.5,allOn?'#14532D':'#B91C1C',true);
-  } else {
-    txt('Cofactor = parte no proteica',706,558,13.5,'#475569',false,'left');txt('Tipos: ion metálico o coenzima',706,582,13.5,'#475569',false,'left');txt('Apoenzima + cofactor = holoenzima',706,606,13.5,'#475569',false,'left');
-  }
-  hint3();
+  txt('Apoenzima y holoenzima',706,525,16,'#475569',true,'left');hot('c6holo',962,525);
+  /* resalta en el esquema lo que hay ahora en la escena: apoenzima u holoenzima */
+  {var hx=hol?930:728;ctx.save();rr(hx-34,536,68,64,10);ctx.fillStyle=hol?'#DCEFFB':'#EEF1F4';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=hol?'#2B7CB8':'#7B8794';ctx.stroke();ctx.restore()}
+  s6Mini(728,562,20,false,hol);txt('+',770,562,22,'#475569',true);
+  s6Cof(812,562,20,S6.cof,S6.cof!==0&&!ok);if(S6.cof!==0&&!ok)redX(812,562,12,0.9);
+  txt('=',854,562,22,'#475569',true);s6Mini(930,562,20,true,!hol);
+  txt('apoenzima',728,590,11.5,hol?'#9AA3B0':'#374151',true);txt('cofactor',812,590,11.5,'#8A4F00',true);txt('holoenzima',930,590,11.5,hol?'#0B4A7A':'#9AA3B0',true);
+  txt(hol?'ahora: holoenzima (con cofactor): activa':(!ok&&S6.cof!==0?'ahora: apoenzima; sin vitamina no hay coenzima':(S6.cof===0?'ahora: apoenzima (sin cofactor): inactiva':'ahora: apoenzima (aún sin cofactor): inactiva')),835,614,11.5,hol?'#0B4A7A':(!ok&&S6.cof!==0?'#B91C1C':'#4B5563'),true);  hint3();
   var msg;
   if(S6.cof===0)msg='<b>Sin cofactor.</b> Algunas enzimas no pueden funcionar solas: necesitan un componente <b>no proteico</b>, el <b>cofactor</b>. Sin él, la parte proteica sola (la <b>apoenzima</b>) no puede catalizar: el sustrato se acerca, pero no hay reacción.<br>Hay <b>dos tipos de cofactor</b>: los <b>iones metálicos</b> (inorgánicos) y las <b>coenzimas</b> (orgánicas). Elige uno para verlo.';
   else if(ion)msg='<b>Cofactor: ion metálico</b> (cofactor inorgánico; ejemplos: Fe²⁺, Cu²⁺, Mg²⁺, Mn²⁺, K⁺). Varios de los oligoelementos de la dieta actúan así.<br>1) Se une a la apoenzima y forma la <b>holoenzima</b>, ya activa. 2) Participa en la catálisis: ayuda a colocar y polarizar el sustrato o a intercambiar electrones (cambios redox). 3) Al terminar se recupera y la enzima sale <b>intacta</b>.';
   else if(S6.vit===0)msg='<b>Falta la vitamina.</b> Muchas coenzimas derivan de vitaminas, sobre todo del grupo B, que el organismo no fabrica en cantidad suficiente y toma con la dieta.<br>Sin la vitamina no se forma la coenzima: las enzimas que dependen de ella quedan como apoenzima (inactivas) y <b>el metabolismo se resiente</b>. De ahí las enfermedades por déficit de vitaminas.';
   else msg='<b>Cofactor: coenzima</b> (cofactor <b>orgánico</b>; ejemplos: NAD⁺, FAD, coenzima A).<br>1) Se une a la apoenzima y forma la <b>holoenzima</b>. 2) En la reacción recoge átomos del sustrato: en el ejemplo, el NAD⁺ recoge H y pasa a NADH. 3) A diferencia de la enzima, que sale intacta, la coenzima <b>se modifica</b>. 4) <i>Ampliación:</i> no se consume; se regenera en otra reacción (NADH → NAD⁺) y se reutiliza.<br>Muchas coenzimas derivan de vitaminas, sobre todo del grupo B.';  setInfo(msg);
-  setLeg([['#E1E6EC','Apoenzima (inactiva)'],['#74BDEF','Holoenzima (activa)'],['#F59E0B','Cofactor'],LEGC.sub,LEGC.pro]);
+  setLeg([['#E1E6EC','Apoenzima: solo proteína (inactiva)'],['#74BDEF','Holoenzima: apoenzima + cofactor (activa)'],['#F59E0B','Cofactor'],LEGC.sub,LEGC.pro]);
 }
 function s6Restart(){S6.t=0;S6.playing=true;$('s6pl').textContent='⏸';$('s6sl').value=0}
 function s6Refresh(){sel(['s6c0','s6c1','s6c2'],S6.cof);sel(['s6v0','s6v1'],S6.vit===1?1:0);var v=S6.cof===2;$('s6vl').style.display=v?'':'none';$('s6v1').parentNode.style.display=v?'':'none'}
@@ -2233,9 +2247,10 @@ INFO.l3km2=INFO.l3km;
 });
 
 /* ---------- estación 5 · cofactores y estación 6 · alosterismo ---------- */
-INFO.c6cof={t:'Cofactor',pts:[['Qué es','Componente no proteico que algunas enzimas necesitan para funcionar.'],['Dos tipos','Iones metálicos (cofactores inorgánicos) y coenzimas (cofactores orgánicos).'],['Sin él','La parte proteica sola (apoenzima) no cataliza. Con él forma la holoenzima, activa.']]};
+INFO.c6cof={t:'Cofactor',pts:[['Qué es','Componente no proteico que algunas enzimas necesitan para funcionar (se une a la apoenzima y forma la holoenzima).'],['Dos tipos','Iones metálicos (cofactores inorgánicos) y coenzimas (cofactores orgánicos).'],['Sin él','La parte proteica sola (apoenzima) no cataliza. Con él forma la holoenzima, activa.']]};
 INFO.c6sub={t:'Sustrato',img:function(){iSubCl(0,260,90,1.4,true)},pts:[['Qué es','La molécula sobre la que actúa la enzima.'],['Con cofactor','Entra, reacciona y sale como producto.'],['Sin cofactor','Se acerca, pero la enzima no lo transforma.']]};
-INFO.c6holo={t:'Apoenzima y holoenzima',pts:[['Apoenzima','Solo la parte proteica: inactiva.'],['Holoenzima','Apoenzima + cofactor: activa.'],['El cofactor','Puede ser un ion metálico o una coenzima.']]};
+INFO.c6holo={t:'Apoenzima y holoenzima',img:function(){s6Mini(95,92,44,false,false);txt('+',190,92,34,'#475569',true);s6Cof(262,92,44,2,false);txt('=',340,92,34,'#475569',true);s6Mini(430,92,44,true,false);txt('apoenzima',95,160,15,'#4B5563',true);txt('cofactor',262,160,15,'#8A4F00',true);txt('holoenzima',430,160,15,'#0B4A7A',true);txt('hueco del cofactor',70,18,11.5,'#2B4C80',false)},
+  pts:[['Apoenzima','La parte proteica de la enzima, sola (en gris, con el hueco del cofactor vacío). No puede catalizar: es inactiva.'],['Cofactor','Componente no proteico que se une a la apoenzima: un ion metálico o una coenzima (en ámbar).'],['Holoenzima','Apoenzima + cofactor unido (en azul, con el hueco ocupado). Es la enzima completa y activa.']]};
 INFO.c6ion={t:'Ion metálico (cofactor inorgánico)',pts:[['Ejemplos','Mg²⁺, Fe²⁺, Cu²⁺, Mn²⁺, K⁺… (son solo ejemplos). Varios oligoelementos de la dieta actúan así.'],['Qué hace','Participa en la catálisis: ayuda a colocar y polarizar el sustrato o a intercambiar electrones (cambios redox).'],['Al terminar','El ion se recupera y la enzima sale intacta.']]};
 INFO.c6coen={t:'Coenzima (cofactor orgánico)',pts:[['Qué es','Cofactor de naturaleza orgánica. Ejemplos: NAD⁺, FAD y coenzima A (el dibujo usa el NAD⁺ como ejemplo).'],['Qué hace','Se une a la apoenzima y, en la reacción, recoge átomos del sustrato: el NAD⁺ recoge H y pasa a NADH.'],['Se modifica','A diferencia de la enzima, que sale intacta. No se consume: se regenera en otra reacción y se reutiliza (ampliación).'],['Origen','Muchas derivan de vitaminas, sobre todo del grupo B, que se toman con la dieta.']]};
 INFO.c6pop={t:'Idea general',pts:[['Cofactor','Parte no proteica necesaria para que algunas enzimas funcionen: ion metálico o coenzima.'],['Con coenzima','Las enzimas que la necesitan forman la holoenzima y están activas.'],['Sin vitamina','No se forma la coenzima: esas enzimas quedan como apoenzima (inactivas) y el metabolismo se resiente. Es un esquema general, no una enzima concreta.']]};INFO.s7ca={t:'Centro activo',img:function(){iPocket({x:260,y:70,sub:{A:[-17,18],B:[17,18]},bonds:1,closed:1})},pts:[['Qué es','El hueco donde se une el sustrato.'],['En la forma activa','Está abierto: el sustrato entra.'],['En la forma inactiva','Cambia de forma (se cierra) y el sustrato no encaja.']]};
