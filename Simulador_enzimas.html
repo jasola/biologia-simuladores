@@ -171,13 +171,15 @@
       <div class="grid g3"><button id="s6c0">Nada</button><button id="s6c1">Ion metálico</button><button id="s6c2">Coenzima</button></div>
       <div class="lab" id="s6vl">Vitamina en la dieta</div>
       <div class="grid g2"><button id="s6v1">Con vitamina</button><button id="s6v0">Sin vitamina (déficit)</button></div>
-      <div class="row"><input type="range" id="s6sl" min="0" max="1000" value="0"><button id="s6pl">▶</button></div>
+      <div class="lab">Pasos (pulsa uno para verlo parado)</div>
+      <div class="grid g2" id="s6stp"></div>
+      <div class="row"><input type="range" id="s6sl" min="0" max="1000" value="0"><button id="s6pl" title="Reproducir todo seguido">▶</button></div>
     </div>
 
     <!-- 7 · ALOSTERISMO -->
     <div class="ctl" id="c7">
       <div class="lab">Qué quieres ver</div>
-      <div class="grid g2"><button id="s7v0">Efector y forma</button><button id="s7v1">Frente al competitivo</button></div>
+      <div class="grid g3"><button id="s7v0">Efector y forma</button><button id="s7v2">Cómo cambia la proteína</button><button id="s7v1">Frente al competitivo</button></div>
       <div class="sec" id="s7a">
         <div class="lab">Conformación de la enzima</div>
         <div class="grid g2"><button id="s7m1">Con interruptor</button><button id="s7m0">Al azar</button></div>
@@ -192,6 +194,27 @@
       </div>
     </div>
 
+    <!-- 8 · DISEÑA TU ENZIMA -->
+    <div class="ctl" id="c8">
+      <div class="grid g2"><button id="s8v0">Diseñar mi enzima</button><button id="s8v1">Mapa de enzimas reales</button></div>
+      <div id="s8des">
+      <div class="lab">1 · Función (qué reacción cataliza)</div>
+      <div class="grid g2"><button id="s8f0">Romper con agua</button><button id="s8f1">Unir con ATP</button><button id="s8f2">Oxidar / reducir</button><button id="s8f3">Pasar un grupo</button><button id="s8f4">Romper sin agua</button><button id="s8f5">Reorganizar</button></div>
+      <div class="lab">2 · Sustrato sobre el que actúa</div>
+      <div class="grid g2"><button id="s8s0">Glúcidos</button><button id="s8s1">Lípidos</button><button id="s8s2">Proteínas</button><button id="s8s3">Ácidos nucleicos</button></div>
+      <div class="grid g2"><button id="s8e0">Muy específica</button><button id="s8e1">Poco específica</button></div>
+      <div class="lab">3 · Temperatura óptima</div>
+      <div class="grid g4"><button id="s8t0">10 °C</button><button id="s8t1">25 °C</button><button id="s8t2">37 °C</button><button id="s8t3">75 °C</button></div>
+      <div class="lab">4 · pH óptimo</div>
+      <div class="grid g4"><button id="s8p0">≈ 2</button><button id="s8p1">≈ 5</button><button id="s8p2">≈ 7</button><button id="s8p3">≈ 8,5</button></div>
+      <div class="lab">5 · Afinidad por el sustrato</div>
+      <div class="grid g2"><button id="s8a0">Alta (Km baja)</button><button id="s8a1">Baja (Km alta)</button></div>
+      <div class="lab">6 · Cofactor</div>
+      <div class="grid g3"><button id="s8c0">Ninguno</button><button id="s8c1">Ion metálico</button><button id="s8c2">Coenzima</button></div>
+      <div class="lab">7 · Alosterismo</div>
+      <div class="grid g2"><button id="s8o0">No</button><button id="s8o1">Sí</button></div>
+      </div>
+    </div>
     <div class="info" id="info"></div>
     <div class="eq" id="eq" style="display:none"></div>
     <div class="leg" id="leg"></div>
@@ -1305,7 +1328,7 @@ function labMeter(x,y,w,label,occ,tot,col){
   for(i=0;i<tot;i++){ctx.fillStyle=i<occ?col:'#E5E9EF';rr(x+i*seg_+1,by,seg_-2,bh,5);ctx.fill();ctx.strokeStyle='#1F2937';ctx.lineWidth=1.5;ctx.stroke()}
 }
 /* ---------- mezcla de reacción en 3D ---------- */
-var ORG=h2r('#F59E0B'),ORG2=h2r('#B45309'),PINK=h2r('#F7C6D8'),PROD=h2r('#4CC02F'),PROD2=h2r('#3FA524');
+var WORKC=[38,96,170],INHC=[244,150,36],ORG=h2r('#F59E0B'),ORG2=h2r('#B45309'),PINK=h2r('#F7C6D8'),PROD=h2r('#4CC02F'),PROD2=h2r('#3FA524');
 var LAB3={sc:0.5,sp:100,ey:-125};
 function labLayout(L){
   var n=L.n;LAB3.sc=n<=2?0.8:n<=4?0.52:0.38;LAB3.sp=n<=2?250:n<=4?172:128;LAB3.ey=-90-LAB3.sc*40;
@@ -1337,6 +1360,10 @@ function labDraw(L,title){
     var Z=ezModel(0,true),off=[(e.x-300)*LAB3.k,LAB3.ey,0],glow=0,gray=0,bc=(L.cmp&&e.g)?PINK:BODYC,adj=0;
     var S0=[off[0],off[1]+90*sc,0],q;
     if(e.st==='es'){q=e.tm/L.tau;glow=seg(q,0.25,0.4)*(1-seg(q,0.6,0.75));adj=1}
+    /* estado de la enzima visible por el color: libre (claro), trabajando (azul oscuro), inhibida (naranja), inactivada (gris) */
+    var wk=e.st==='es'?1:e.st==='flyS'?sm(1-e.fl/FLY):0,ih=(e.st==='ei')?1:(e.st==='flyI')?sm(1-e.fl/FLY):0;
+    if(wk>0)bc=mixR(bc,WORKC,0.62*wk);
+    if(ih>0)bc=mixR(bc,INHC,0.6*ih);
     if(e.st==='dead')gray=0.85;
     if(e.st==='ei'&&L.type===2){gray=0.3;adj=-0.0}
     ezAt(Z,off,sc,{amp:1.1,unf:0,chg:(e.st==='ei'&&L.type===2)?1:0,adj:adj},{bc:bc,gray:gray,glow:glow,ph:e.x*0.01});
@@ -1488,8 +1515,8 @@ function s3View1(){
 function s3View(v){
   S3.view=v;sel(['s3v0','s3v1'],v);L3.cmp=(v===1);
   $('s3a').className='sec'+(v===0?' show':'');$('s3c').className='sec'+(v===0?' show':'');$('s3d').className='sec'+(v===1?' show':'');
-  if(v===0){L3.Km=K3[S3.ksel];labReset(L3,N3[S3.nsel]);setLeg(['enz','sub','pro'])}
-  else{labReset(L3,6);setLeg([['#74BDEF','Enzima 1 (Km baja)'],['#F38BB0','Enzima 2 (Km alta)'],'sub','pro'])}
+  if(v===0){L3.Km=K3[S3.ksel];labReset(L3,N3[S3.nsel]);setLeg([['#BFD9F0','Enzima libre'],['#4A7EBA','Enzima trabajando (más oscura)'],'sub','pro'])}
+  else{labReset(L3,6);setLeg([['#74BDEF','Enzima 1 (Km baja)'],['#F38BB0','Enzima 2 (Km alta)'],['#6B7280','Más oscura = trabajando'],'sub','pro'])}
   infoLast='';s3Kmw('');
 }
 function s3Reset(){s3View(S3.view)}
@@ -1506,7 +1533,24 @@ function s3Build(){
 }
 
 /* ---------- Estación 5 · Inhibidores ---------- */
-var L5=labNew(6,20,30),S5={cmp:0};L5.nameId='l5mix';
+var L5=labNew(6,20,30),S5={cmp:0,h:[],ht:0,hs:0};L5.nameId='l5mix';
+function s5HReset(){S5.h=[];S5.ht=0;S5.hs=0}
+/* gráfica de la actividad de la mezcla frente al tiempo (se registra de verdad lo que ocurre en la mezcla) */
+function s5Time(){
+  var x0=705,x1=962,yT=578,yB=628,T=40,i,f0=1,I0=L5.I;
+  txt('Actividad de la mezcla con el tiempo',830,556,12.5,'#1F2937',true);hot('l5time',990,556);
+  ctx.save();ctx.strokeStyle='#1F2937';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(x0,yT-8);ctx.lineTo(x0,yB);ctx.lineTo(x1+6,yB);ctx.stroke();ctx.restore();
+  txt('tiempo',x1-18,yB+10,11,'#5B6472',false);txt('100 %',x0-6,yT,10.5,'#1D4ED8',true,'right');txt('0',x0-8,yB,10.5,'#5B6472',false,'right');
+  dline(x0,yT,x1,yT,S5C[0],2,[5,4]);
+  if(S5.cmp&&I0>1){var vn=1/(1+I0/40);dline(x0,yB-(yB-yT)*vn,x1,yB-(yB-yT)*vn,S5C[2],2,[5,4])}
+  var H=S5.h,w0=Math.max(0,S5.ht-T);
+  ctx.save();ctx.strokeStyle=S5C[3];ctx.lineWidth=4;ctx.lineJoin='round';ctx.beginPath();
+  var xs=function(tt){return x0+(tt-w0)/T*(x1-x0)},ys=function(f){return yB-(yB-yT)*f};
+  ctx.moveTo(xs(0)>x0?xs(0):x0,ys(1));
+  for(i=0;i<H.length;i++){if(H[i][0]<w0)continue;ctx.lineTo(xs(H[i][0]),ys(H[i][1]))}
+  ctx.lineTo(xs(S5.ht),ys(S5.hl===undefined?1:S5.hl));ctx.stroke();ctx.restore();
+  var fl=S5.hl===undefined?1:S5.hl;circ(xs(S5.ht),ys(fl),6,'#FACC15','#B91C1C',2.5);
+}
 var KIT=[25,25,40,25];
 var S5C=['#1D4ED8','#C2410C','#7E22CE','#B91C1C'],S5N=['sin inhibidor','con inhibidor competitivo','con inhibidor no competitivo','con inhibidor irreversible'];
 function s5Curve(t){
@@ -1517,6 +1561,7 @@ function s5Curve(t){
 function s5Show(i){return i===0||S5.cmp||L5.type===i}
 function s5Frame(dt){
   labUpdate(L5,dt);labDraw(L5,'Mezcla de reacción con inhibidor');
+  if(L5.type===3){S5.ht+=dt;S5.hl=1-labDead(L5)/L5.n;if(S5.ht-S5.hs>=0.5){S5.hs=S5.ht;S5.h.push([S5.ht,S5.hl])}}else{S5.hl=undefined}
   var t=L5.type,i,base=s5Curve(0);
   labAxes('Velocidad de reacción frente a [S]','l5graf');
   var I0=L5.I;
@@ -1534,22 +1579,26 @@ function s5Frame(dt){
   if(t>0&&s5Show(t)){var ca=s5Curve(t),vs=vcur(ca.V,ca.K,L5.S);circ(gxs(L5.S),gyv(vs),8,'#FACC15',S5C[t],3.5)}
   // leyenda de curvas
   var ly=394,items=[[0,'sin inhibidor']];for(i=1;i<=3;i++)if(s5Show(i))items.push([i,S5N[i].replace('con inhibidor ','')]);
-  items.forEach(function(q,j){var y=ly+j*22;dline(790,y,820,y,S5C[q[0]],4,q[0]===3?[7,5]:null);txt(q[1],826,y,12.5,S5C[q[0]],true,'left');hot('l5c'+q[0],960,y)});
-  if(s5Show(2)&&s5Show(3))txt('No competitivo e irreversible: misma curva.',810,520,12.5,'#7E22CE',true);
-  if(s5Show(2)&&s5Show(3))txt('Se distinguen retirando el inhibidor.',810,538,12.5,'#7E22CE',true);
+  items.forEach(function(q,j){var y=512+Math.floor(j/2)*18,x=662+(j%2)*158;dline(x,y,x+22,y,S5C[q[0]],4,q[0]===3?[7,5]:null);txt(q[1],x+28,y,12,S5C[q[0]],true,'left');hot('l5c'+q[0],x+140,y)});
+  if(s5Show(2)&&s5Show(3)&&t!==3){txt('No competitivo e irreversible: curvas parecidas',810,562,12.5,'#7E22CE',true);txt('en un instante, pero la irreversible cae con el tiempo.',810,580,12.5,'#7E22CE',true)}
+  if(t===3)s5Time();
+  /* flecha: la Vmax de la irreversible va bajando */
+  if(t===3&&s5Show(3)&&(I0>1||L5.n-labDead(L5)<L5.n)){var cc=s5Curve(3),ax=gxs(88),ay=gyv(vcur(cc.V,cc.K,88));
+    ctx.save();ctx.strokeStyle=S5C[3];ctx.fillStyle=S5C[3];ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(ax,ay+8);ctx.lineTo(ax,ay+46);ctx.stroke();ctx.beginPath();ctx.moveTo(ax-9,ay+44);ctx.lineTo(ax+9,ay+44);ctx.lineTo(ax,ay+60);ctx.closePath();ctx.fill();ctx.restore();
+    txt('la Vmax baja',ax-12,ay+30,12,S5C[3],true,'right');txt('con el tiempo',ax-12,ay+45,12,S5C[3],true,'right')}
   hotT('l5dist','Cómo distinguirlos en la gráfica',810,108,12.5,'#1F2937','center');
-  setLeg(t===3?['enz','sub','pro','ora',['#9CA3AF','Enzima inactivada']]:t>0?['enz','sub','pro','ora']:['enz','sub','pro']);
+  setLeg(t===3?[['#BFD9F0','Enzima libre'],['#4A7EBA','Enzima trabajando'],['#9CA3AF','Enzima inactivada'],'sub','pro','ora']:t>0?[['#BFD9F0','Enzima libre'],['#4A7EBA','Enzima trabajando'],['#F2A245','Enzima inhibida'],'sub','pro','ora']:[['#BFD9F0','Enzima libre'],['#4A7EBA','Enzima trabajando'],'sub','pro']);
   var h;
   if(t===0)h='<b>Sin inhibidor en la mezcla.</b> Curva normal: sube, se aplana y alcanza la Vmax. Elige un tipo de inhibidor para ver qué ocurre en la mezcla y activa las curvas que quieras comparar en la gráfica.';
   else if(t===1)h='<b>Inhibidor competitivo.</b> Se parece al sustrato y se une al <b>centro activo</b>: compite con él. Si añades mucho sustrato, desplaza al inhibidor y se alcanza <b>la misma Vmax</b>; solo hace falta más sustrato: la <b>Km aumenta</b>, es decir, <b>disminuye la afinidad</b> de la enzima por el sustrato. Es reversible.';
   else if(t===2)h='<b>Inhibidor no competitivo.</b> Se une a <b>otro lugar</b> de la enzima, distinto del centro activo, y <b>no compite</b> con el sustrato; deforma el centro activo y el sustrato ya no se une bien. Añadir sustrato no lo soluciona: la <b>Vmax baja</b> y la Km no cambia. Es reversible.';
-  else h='<b>Inhibidor irreversible.</b> Se une al centro activo con un <b>enlace covalente permanente</b>: la enzima queda inactivada. No se recupera ni con más sustrato ni retirando el inhibidor; la Vmax baja a medida que se inactivan más enzimas.';
+  else h='<b>Inhibidor irreversible.</b> Se une al centro activo con un <b>enlace covalente permanente</b>: la enzima queda inactivada. No se recupera ni con más sustrato ni retirando el inhibidor; cada molécula de inhibidor inactiva una enzima para siempre, así que <b>la Vmax va bajando con el tiempo</b> (mira la gráfica de actividad) hasta que se inactivan todas las que puede alcanzar. A diferencia del no competitivo, que se estabiliza en una Vmax menor.';
   setInfo(h);
 }
 function s5Enter(){infoLast=''}
 function s5Refresh(){$('s5cmp').className=S5.cmp?'on':''}
 function s5Type(t){
-  L5.type=t;L5.Ki=KIT[t];sel(['s5t0','s5t1','s5t2','s5t3'],t);
+  s5HReset();L5.type=t;L5.Ki=KIT[t];sel(['s5t0','s5t1','s5t2','s5t3'],t);
   s5Refresh();
   L5.enz.forEach(function(e){if(e.st==='ei'||e.st==='dead'||e.st==='flyI')e.st='free'});
   labSyncInh(L5);labRearm(L5);
@@ -1559,10 +1608,10 @@ function s5Build(){
   [0,1,2,3].forEach(function(i){$('s5t'+i).onclick=function(){s5Type(i)}});
   $('s5cmp').onclick=function(){S5.cmp=S5.cmp?0:1;s5Refresh()};
   $('s5s').oninput=function(){L5.S=+this.value;$('s5sv').textContent=this.value;labRearm(L5)};
-  $('s5i').oninput=function(){L5.I=+this.value;$('s5iv').textContent=this.value;labRearm(L5)};
+  $('s5i').oninput=function(){s5HReset();L5.I=+this.value;$('s5iv').textContent=this.value;labRearm(L5)};
   $('s5mx').onclick=function(){$('s5s').value=100;L5.S=100;$('s5sv').textContent='100';labRearm(L5)};
-  $('s5wash').onclick=function(){$('s5i').value=0;L5.I=0;$('s5iv').textContent='0';labRearm(L5)};
-  $('s5rs').onclick=function(){labReset(L5,6);labSyncInh(L5)};
+  $('s5wash').onclick=function(){s5HReset();$('s5i').value=0;L5.I=0;$('s5iv').textContent='0';labRearm(L5)};
+  $('s5rs').onclick=function(){s5HReset();labReset(L5,6);labSyncInh(L5)};
   L5.I=+$('s5i').value;L5.S=+$('s5s').value;labReset(L5,6);s5Refresh();
 }
 
@@ -1593,6 +1642,33 @@ function s6Cof(x,y,r,k,off){
   else if(k===1)circ(x,y,r*0.8,'#F59E0B','#8A4F00',1.8);
   else{circ(x-r*0.55,y,r*0.55,'#F59E0B','#8A4F00',1.8);circ(x+r*0.55,y,r*0.55,'#F59E0B','#8A4F00',1.8);ctx.strokeStyle='#8A4F00';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-r*0.1,y);ctx.lineTo(x+r*0.1,y);ctx.stroke()}
   ctx.restore();
+}
+/* pasos de la animación: etiquetas, instantes y textos según el caso */
+function s6Steps(){
+  var ion=S6.cof===1,coen=S6.cof===2,ok=ion||(coen&&S6.vit===1),L,T,X;
+  if(ok){
+    var c=ion?'el ion':'la coenzima';
+    L=['Apoenzima sola','Se une el cofactor','Holoenzima','Entra el sustrato','Catálisis','Sale el producto'];
+    T=[0,0.2,0.3,0.42,0.55,0.72];
+    X=['Apoenzima sola: es solo la parte proteica, sin cofactor. Es inactiva.',
+       ion?'El cofactor (un ion metálico) se acerca al hueco de la apoenzima.':'El cofactor (la coenzima, derivada de una vitamina) se acerca al hueco de la apoenzima.',
+       'Holoenzima: apoenzima + cofactor unido. Es la enzima completa y activa.',
+       'Entra el sustrato en el centro activo de la holoenzima.',
+       ion?'Catálisis: el ion ayuda a colocar y polarizar el sustrato.':'Catálisis: la coenzima recoge los H del sustrato (ejemplo: NAD⁺ → NADH).',
+       ion?'Sale el producto: el ion y la enzima quedan intactos.':'Sale el producto: la enzima queda intacta, pero la coenzima se ha modificado.'];
+    if(coen){L.push('Se regenera');T.push(0.97);X.push('La coenzima se separa y se regenera en otra reacción (ejemplo: NADH → NAD⁺). Vuelve a quedar la apoenzima libre.')}
+  } else {
+    L=['Apoenzima sola','Se acerca el sustrato','No hay reacción','El sustrato se va'];T=[0,0.42,0.6,0.9];
+    var why=S6.cof===0?'sin cofactor':'sin coenzima (falta la vitamina)';
+    X=['Apoenzima sola: es solo la parte proteica, '+(S6.cof===0?'sin cofactor.':'y sin vitamina no se forma la coenzima.'),
+       'El sustrato se acerca al centro activo de la apoenzima.',
+       'No hay reacción: '+why+', la apoenzima es inactiva.',
+       'El sustrato se aleja sin transformarse.'];
+  }
+  var t=S6.t,i=0;
+  if(ok){var th=[0.06,0.24,0.36,0.5,0.62,coen?0.82:1.01];for(i=0;i<th.length&&t>=th[i];i++);}
+  else{var th2=[0.3,0.5,0.8];for(i=0;i<th2.length&&t>=th2[i];i++);}
+  return {L:L,T:T,X:X,i:i};
 }
 function s6Frame(dt){
   v3Update(dt,1.0);
@@ -1668,12 +1744,8 @@ function s6Frame(dt){
    hot('c6holo',500+pw/2-4,448)}  if(S6.cof===0&&t>0.5&&t<0.9){var rp=pr3(add3(sb,[0,52,0]));redX(rp.x,rp.y,28,seg(t,0.5,0.58)*(1-seg(t,0.82,0.9)))}
   if(!ok&&S6.cof!==0&&t>0.5&&t<0.9){var rp2=pr3(add3(sb,[0,52,0]));redX(rp2.x,rp2.y,28,seg(t,0.5,0.58)*(1-seg(t,0.82,0.9)))}
   /* leyenda del paso en curso (los símbolos son ejemplos) */
-  var stg=null;
-  if(ion&&ok)stg=t<0.3?'1 · El cofactor (un ion) se une a la apoenzima: holoenzima':t<0.46?'2 · Entra el sustrato':t<0.62?'3 · Catálisis: el ion ayuda a colocar y polarizar el sustrato':'4 · Sale el producto; el ion y la enzima quedan intactos';
-  else if(coen&&ok)stg=t<0.3?'1 · La coenzima (cofactor orgánico) se une a la apoenzima':t<0.46?'2 · Entra el sustrato':t<0.62?'3 · La coenzima recoge los H del sustrato (ejemplo: NAD⁺ → NADH)':t<0.8?'4 · Sale el producto; la enzima queda intacta':'5 · La coenzima se separa y se regenera en otra reacción (ejemplo: NADH → NAD⁺)';
-  else if(S6.cof===0&&t>0.3)stg='Sin cofactor: el sustrato se acerca, pero la apoenzima no lo transforma';
-  else if(coen&&!ok&&t>0.3)stg='Sin vitamina no hay coenzima: la apoenzima no lo transforma';
-  if(stg)txt(stg,500,80,14.5,'#8A4F00',true);
+  var stp=s6Steps(),stg='Paso '+(stp.i+1)+' de '+stp.L.length+' · '+stp.X[stp.i];
+  txt(stg,500,80,14,'#8A4F00',true);s6StepSync(stp.i);
   s6Box(20,505,310,125,'Ion metálico',['Cofactor inorgánico','Ejemplos: Mg²⁺, Fe²⁺, Cu²⁺…','Varios oligoelementos actúan así','Al terminar, se recupera'],ion,'c6ion');
   s6Box(340,505,330,125,'Coenzima',['Cofactor orgánico','Ejemplos: NAD⁺, FAD, coenzima A','Se modifica y se regenera','Muchas derivan de vitaminas (grupo B)'],coen,'c6coen');
   /* panel: apoenzima, cofactor y holoenzima (esquema siempre visible) */
@@ -1694,7 +1766,14 @@ function s6Frame(dt){
   setLeg([['#E1E6EC','Apoenzima: solo proteína (inactiva)'],['#74BDEF','Holoenzima: apoenzima + cofactor (activa)'],['#F59E0B','Cofactor'],LEGC.sub,LEGC.pro]);
 }
 function s6Restart(){S6.t=0;S6.playing=true;$('s6pl').textContent='⏸';$('s6sl').value=0}
-function s6Refresh(){sel(['s6c0','s6c1','s6c2'],S6.cof);sel(['s6v0','s6v1'],S6.vit===1?1:0);var v=S6.cof===2;$('s6vl').style.display=v?'':'none';$('s6v1').parentNode.style.display=v?'':'none'}
+function s6StepSync(i){var b=$('s6stp').children;for(var k=0;k<b.length;k++)b[k].className=(k===i)?'on':''}
+function s6StepBuild(){
+  var st=s6Steps(),box=$('s6stp'),key=st.L.join('|');
+  if(box.getAttribute('data-k')===key)return;
+  box.setAttribute('data-k',key);box.innerHTML='';
+  st.L.forEach(function(l,k){var b=document.createElement('button');b.textContent=(k+1)+' · '+l;b.onclick=function(){S6.playing=false;S6.t=st.T[k];$('s6pl').textContent='▶';$('s6sl').value=Math.round(S6.t*1000)};box.appendChild(b)});
+}
+function s6Refresh(){s6StepBuild();sel(['s6c0','s6c1','s6c2'],S6.cof);sel(['s6v0','s6v1'],S6.vit===1?1:0);var v=S6.cof===2;s6StepBuild();$('s6vl').style.display=v?'':'none';$('s6v1').parentNode.style.display=v?'':'none'}
 function s6Build(){
   [0,1,2].forEach(function(i){$('s6c'+i).onclick=function(){S6.cof=i;s6Refresh();s6Restart()}});
   $('s6v1').onclick=function(){S6.vit=1;s6Refresh();s6Restart()};$('s6v0').onclick=function(){S6.vit=0;s6Refresh();s6Restart()};
@@ -1716,9 +1795,9 @@ function s7EffTag(p,sign){tag3(p,sign>0?'+':'−','#fff',22,0,0)}
 function s7Site(EO,sc){return add3(EO,[150*sc,55*sc,0])}
 function s7Flip(){S7.man=1-S7.man;S7.form=S7.man;S7.cyc=0.06;S7.dec=false}
 /* interruptor de conformación (dibujado en el lienzo) */
-function s7Switch(){
+function s7Switch(px,py){
   if(S7.mode!==1)return;
-  var x=40,y=402,w=190,h=46,lk=S7.eff>0,kn=1-S7.k;
+  var x=px===undefined?40:px,y=py===undefined?402:py,w=190,h=46,lk=S7.eff>0,kn=1-S7.k;
   ctx.save();ctx.globalAlpha=lk?0.5:1;
   rr(x,y,w,h,h/2);ctx.fillStyle=mixc('#9CA3AF','#16A34A',kn);ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#1F2937';ctx.stroke();
   if(kn>0.5)txt('ACTIVA',x+h*0.55+(w-h)*0.5-6,y+h/2+1,14,'#fff',true);else txt('INACTIVA',x+w-(w-h)*0.5-h*0.55+6,y+h/2+1,14,'#fff',true);
@@ -1741,6 +1820,7 @@ function s7Frame(dt){
   var u=S7.cyc;
   if(u>=0.25&&!S7.dec){S7.dec=true;S7.okc=S7.k<0.5}
   var ok=S7.okc,kk=S7.k;
+  if(S7.view===2){s7Struct(dt);return}
   CAM.cx=420;CAM.cy=290;CAM.s=0.95;
   var gl=(ok&&u>0.4&&u<0.62)?0.9:0;
   ezAt(Z,EO,sc,{amp:1.3,unf:0,chg:0,adj:0,shut:kk},{gray:kk*0.8,glow:gl});
@@ -1801,6 +1881,94 @@ function s7Frame(dt){
   else msg='<b>Efector inhibidor.</b> Se une al <b>sitio alostérico</b> y <b>estabiliza la forma inactiva</b>: el centro activo cambia de forma y el sustrato no encaja, aunque haya mucho. El interruptor queda bloqueado en «inactiva». Es un mecanismo <b>rápido y reversible</b> (por ejemplo, el producto final de una ruta puede frenar la primera enzima de esa ruta).';  setInfo(msg);
   setLeg(['enz','sub','pro',['#F59E0B','Efector activador'],['#EA580C','Efector inhibidor']]);
 }
+/* vista: cómo cambia la estructura de la proteína (esquema 2D grande) */
+var ST={C:[330,350],R:188,tA:-2.35,tS:0.3,P:1,from:0,formS:0,wvT:0};
+function stAd(a,b){var d=a-b;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d}
+function stBase(th){return ST.R+9*Math.sin(3*th+1)+5*Math.sin(5*th+2)}
+function stPocA(kA){return {d:lerp(92,40,kA),w:lerp(0.36,0.16,kA)}}
+function stR(th,kA,kS){
+  var r=stBase(th),pa=stPocA(kA),dA=Math.abs(stAd(th,ST.tA)),dS=Math.abs(stAd(th,ST.tS));
+  r-=pa.d*Math.exp(-Math.pow(dA/pa.w,2));
+  r-=52*lerp(Math.exp(-Math.pow(dS/0.2,6)),Math.exp(-Math.pow(dS/0.2,1.2)),kS);
+  return r;
+}
+function stPt(th,r){return [ST.C[0]+r*Math.cos(th),ST.C[1]+r*0.95*Math.sin(th)]}
+function s7Struct(dt){
+  var form=S7.form;
+  if(ST.formS!==form){ST.from=ST.cur===undefined?ST.formS:ST.cur;ST.formS=form;ST.P=0}
+  if(ST.P<1)ST.P=Math.min(1,ST.P+dt/2.8);
+  var dk=form-ST.from,kS=ST.from+dk*sm(seg(ST.P,0,0.3)),kA=ST.from+dk*sm(seg(ST.P,0.7,1)),wf=seg(ST.P,0.25,0.75);
+  ST.cur=kA;var P=ST.P,moving=P<1;
+  /* cuerpo de la proteína */
+  var i,N=220,col=mixc('#74BDEF','#B8C0CB',kA);
+  ctx.save();ctx.beginPath();
+  for(i=0;i<=N;i++){var th=i/N*2*Math.PI,q=stPt(th,stR(th,kA,kS));if(i)ctx.lineTo(q[0],q[1]);else ctx.moveTo(q[0],q[1])}
+  ctx.closePath();ctx.fillStyle=col;ctx.fill();ctx.lineWidth=4;ctx.strokeStyle='#3E5C7C';ctx.lineJoin='round';ctx.stroke();ctx.restore();
+  /* texturas: hélices y hojas esquemáticas */
+  ctx.save();ctx.globalAlpha=0.28;ctx.strokeStyle='#fff';ctx.lineWidth=7;ctx.lineCap='round';
+  [[220,300,300,255],[330,430,410,390],[250,430,330,470],[380,300,430,330]].forEach(function(s){ctx.beginPath();ctx.moveTo(s[0],s[1]);ctx.lineTo(s[2],s[3]);ctx.stroke()});ctx.restore();
+  /* cadena que transmite el cambio: del sitio alostérico al centro activo */
+  var pS=stPt(ST.tS,stBase(ST.tS)-52+10),pA=stPt(ST.tA,stBase(ST.tA)-stPocA(kA).d+10),n=6,ctl=[ST.C[0]+20,ST.C[1]+10];
+  for(i=0;i<n;i++){
+    var s=(i+0.5)/n,bx=(1-s)*(1-s)*pS[0]+2*s*(1-s)*ctl[0]+s*s*pA[0],by=(1-s)*(1-s)*pS[1]+2*s*(1-s)*ctl[1]+s*s*pA[1];
+    var kr=ST.from+dk*sm(seg(wf,s-0.15,s+0.15)),lit=moving&&Math.abs(s-wf)<0.2;
+    var off=(kr)*10*Math.sin(Math.PI*s)*(i%2?1:-1);
+    if(lit){ctx.save();ctx.globalAlpha=0.45;circ(bx+off,by+off,17,'#FDE68A');ctx.restore()}
+    circ(bx+off,by+off,9,lit?'#F59E0B':'#fff','#3E5C7C',2);
+  }
+  txt('la cadena transmite el cambio',ST.C[0]+4,ST.C[1]+78,12,'#0B3B66',true);hot('s7con',ST.C[0]+150,ST.C[1]+78);
+  /* sitio alostérico y efector */
+  var rs0=stBase(ST.tS)-52,site=stPt(ST.tS,rs0+16),dock=sm(S7.dock),tray=[592,300];
+  var ef=S7.eff;
+  function drawEff(kind,x,y,al){ctx.save();ctx.globalAlpha=al;ctx.translate(x,y);ctx.rotate(kind===1?ST.tS:ST.tS);
+    if(kind===1){rr(-13,-13,26,26,5);ctx.fillStyle='#F59E0B';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#8A4F00';ctx.stroke()}
+    else{ctx.beginPath();ctx.moveTo(-17,0);ctx.lineTo(14,-15);ctx.lineTo(14,15);ctx.closePath();ctx.fillStyle='#EA580C';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#7C2D12';ctx.stroke()}
+    ctx.restore();txt(kind===1?'+':'−',x,y,18,'#fff',true)}
+  /* bandeja: ambos efectores; el elegido viaja al sitio */
+  txt('efectores',tray[0]+10,tray[1]-62,12.5,'#5B6472',true);hot('s7efs',tray[0]+62,tray[1]-62);
+  [[1,tray[1]-28],[2,tray[1]+28]].forEach(function(e){
+    var kind=e[0],ty=e[1];
+    if(ef===kind){var px=lerp(tray[0],site[0],dock),py=lerp(ty,site[1],dock);drawEff(kind,px,py,1)}
+    else drawEff(kind,tray[0],ty,ef===0?0.9:0.3);
+  });
+  txt('activador',tray[0]+24,tray[1]-28,11,'#8A4F00',false,'left');txt('inhibidor',tray[0]+24,tray[1]+28,11,'#9A3412',false,'left');
+  var ps=stPt(ST.tS,stBase(ST.tS)+10);
+  lab3i0(ps,'sitio alostérico',-8,92,'#8A4F00',14,'s7sit');
+  /* sustrato en el centro activo */
+  var rSeat=stBase(ST.tA)-stPocA(kA).d+22,rHov=stBase(ST.tA)+62,u=sm(seg(kA,0.25,0.75)),rs=lerp(rSeat,rHov,u),sq=stPt(ST.tA,rs);
+  var tx=-Math.sin(ST.tA),ty2=Math.cos(ST.tA)*0.95;
+  var glow=(1-kA)>0.85&&!moving;
+  if(glow){ctx.save();ctx.globalAlpha=0.35;circ(sq[0],sq[1],30,'#86EFAC');ctx.restore()}
+  circ(sq[0]-12*tx,sq[1]-12*ty2,10,'#8E4DA0','#3B2A4A',2);circ(sq[0]+12*tx,sq[1]+12*ty2,10,'#8E4DA0','#3B2A4A',2);
+  ctx.save();ctx.strokeStyle='#3B2A4A';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(sq[0]-10*tx,sq[1]-10*ty2);ctx.lineTo(sq[0]+10*tx,sq[1]+10*ty2);ctx.stroke();ctx.restore();
+  if(kA>0.7&&!moving)redX(sq[0]+(sq[0]-ST.C[0])*0.0,sq[1]+14,18,0.9);
+  var pa=stPt(ST.tA,stBase(ST.tA)+8);
+  lab3i0(pa,'centro activo',-120,-50,'#2B4C80',14,'s7ca');
+  /* interruptor */
+  s7Switch(715,122);
+  /* tarjetas de comparación */
+  var act=kA<0.5,cards=[['Forma ACTIVA','#14532D',['Centro activo abierto: el sustrato encaja','Sitio alostérico con forma de activador','Lo estabiliza un activador']],['Forma INACTIVA','#B91C1C',['Centro activo cerrado: el sustrato no encaja','Sitio alostérico con forma de inhibidor','Lo estabiliza un inhibidor']]];
+  cards.forEach(function(c,j){
+    var cy=205+j*150,on=(j===0)===act&&!moving;
+    ctx.save();rr(700,cy,285,138,12);ctx.fillStyle=on?(j===0?'#ECFDF3':'#FEF2F2'):'#F8FAFC';ctx.fill();ctx.lineWidth=on?3.5:1.5;ctx.strokeStyle=on?c[1]:'#CBD5E1';ctx.stroke();ctx.restore();
+    txt(c[0],714,cy+24,17,on?c[1]:'#94A3B8',true,'left');
+    c[2].forEach(function(l,k){txt('• '+l,714,cy+56+k*28,12,on?'#1F2937':'#94A3B8',on,'left')});
+  });
+  /* leyenda del proceso */
+  var cap;
+  if(moving){cap=P<0.3?'1 · El sitio alostérico cambia de forma':P<0.7?'2 · El cambio se transmite por la cadena de aminoácidos':'3 · El centro activo se '+(form===0?'abre':'cierra')}
+  else cap=form===0?'Forma ACTIVA: el centro activo está abierto y el sustrato reacciona':'Forma INACTIVA: el centro activo está cerrado y el sustrato no encaja';
+  ctx.save();rr(40,572,640,40,12);ctx.fillStyle=moving?'#FFF7E6':(form===0?'#ECFDF3':'#FEF2F2');ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=moving?'#B45309':(form===0?'#15803D':'#B91C1C');ctx.stroke();ctx.restore();
+  txt(cap,360,592,15.5,'#1F2937',true);
+  hint3();
+  setInfo('<b>Cómo cambia la proteína.</b> Una enzima alostérica tiene <b>dos conformaciones</b>. El <b>sitio alostérico</b> (donde se une el efector) está lejos del <b>centro activo</b>, pero ambos pertenecen a la misma proteína: al cambiar la forma de uno, el cambio se <b>transmite</b> por la cadena de aminoácidos y modifica el otro.<br>• <b>Forma activa:</b> el centro activo está abierto; el sitio alostérico tiene la forma del <b>activador</b>.<br>• <b>Forma inactiva:</b> el centro activo se cierra; el sitio alostérico tiene la forma del <b>inhibidor</b>.<br>Cambia la forma con el interruptor o une un efector, y observa los tres pasos.');
+  setLeg([['#74BDEF','Forma activa'],['#B8C0CB','Forma inactiva'],['#F59E0B','Activador (+)'],['#EA580C','Inhibidor (−)'],LEGC.sub]);
+}
+function lab3i0(p,text,dx,dy,col,size,id){
+  var x=p[0],y=p[1],lx=x+dx,ly=y+dy;
+  ctx.save();ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(lx,ly);ctx.stroke();ctx.restore();
+  hotT(id,text,lx,ly,size,col,'center');
+}
 /* vista 2: alostérico frente a competitivo */
 function s7Cmp(dt){
   S7.cmpT+=dt/5;if(S7.cmpT>=1)S7.cmpT-=1;
@@ -1841,16 +2009,339 @@ function s7Cmp(dt){
   setInfo(h);
   setLeg(['enz','sub',['#F59E0B','Inhibidor competitivo'],['#EA580C','Efector alostérico']]);
 }
-function s7View(v){S7.view=v;sel(['s7v0','s7v1'],v);$('s7a').className='sec'+(v===0?' show':'');$('s7b').className='sec'+(v===1?' show':'');infoLast=''}
+function s7View(v){S7.view=v;sel(['s7v0','s7v2','s7v1'],v===0?0:v===2?1:2);$('s7a').className='sec'+(v!==1?' show':'');$('s7b').className='sec'+(v===1?' show':'');infoLast=''}
 function s7Build(){
   sel(['s7e0','s7e1','s7e2'],0);
   [0,1,2].forEach(function(i){$('s7e'+i).onclick=function(){S7.eff=i;sel(['s7e0','s7e1','s7e2'],i);S7.cyc=0;S7.dec=false}});
   [0,1].forEach(function(i){$('s7m'+i).onclick=function(){S7.mode=i;sel(['s7m0','s7m1'],i);S7.cyc=0;S7.dec=false;if(i===1)S7.form=S7.man}});sel(['s7m0','s7m1'],S7.mode);
   $('s7c').oninput=function(){S7.c=+this.value;$('s7cv').textContent=this.value};
-  $('s7v0').onclick=function(){s7View(0)};$('s7v1').onclick=function(){s7View(1)};
+  $('s7v0').onclick=function(){s7View(0)};$('s7v1').onclick=function(){s7View(1)};$('s7v2').onclick=function(){s7View(2)};
   $('s7k0').onclick=function(){S7.hi=0;sel(['s7k0','s7k1'],0)};$('s7k1').onclick=function(){S7.hi=1;sel(['s7k0','s7k1'],1)};
   sel(['s7k0','s7k1'],0);
   s7Init();
+}
+
+
+/* ============================================================
+   ESTACIÓN 7 · Diseña tu enzima
+   ============================================================ */
+var S8={fun:0,sub:2,spec:0,T:2,pH:0,aff:0,cof:0,alo:0,t:0,view:0};
+var S8F=[
+ {k:'hid',n:'Hidrolasa',v:'Romper con agua',def:'Rompe biomoléculas con ayuda de moléculas de agua (hidrólisis).'},
+ {k:'lig',n:'Ligasa',v:'Unir con ATP',def:'Une dos moléculas con gasto de energía (ATP).'},
+ {k:'oxi',n:'Oxidorreductasa',v:'Oxidar / reducir',def:'Transfiere electrones (y H) de una molécula a otra: óxido-reducción.'},
+ {k:'tra',n:'Transferasa',v:'Pasar un grupo',def:'Pasa un grupo químico de una molécula a otra.'},
+ {k:'lia',n:'Liasa',v:'Romper sin agua',def:'Elimina o añade grupos, rompiendo o formando enlaces sin hidrólisis ni oxidación.'},
+ {k:'iso',n:'Isomerasa',v:'Reorganizar',def:'Transforma una molécula en uno de sus isómeros (reordena sus átomos).'}
+];
+var S8S=['glúcidos','lípidos','proteínas','ácidos nucleicos'];
+var S8TV=[10,25,37,75],S8PV=[2,5,7,8.5];
+var S8ROLE={
+ hid:['digestión de glúcidos: rompe glúcidos complejos (como el almidón) en otros más pequeños que se pueden absorber','digestión de grasas: rompe lípidos (como los triglicéridos) en moléculas más pequeñas','digestión de proteínas: rompe las proteínas en péptidos y aminoácidos','degradación de ácidos nucleicos: los rompe en nucleótidos (digestión o reciclaje de la célula)'],
+ lig:['unir glúcidos, o acoplarlos a otras moléculas, con gasto de ATP (construcción de glúcidos más complejos)','unir moléculas para construir lípidos, con gasto de ATP','unir aminoácidos o fragmentos para construir proteínas, con gasto de ATP','unir fragmentos de ácidos nucleicos (como en la replicación y la reparación del ADN)'],
+ oxi:['oxidar glúcidos para obtener energía (respiración celular)','oxidar ácidos grasos para obtener energía','oxidar aminoácidos (catabolismo de las proteínas)','oxidar bases nitrogenadas o intermediarios del metabolismo de los ácidos nucleicos (función poco habitual)'],
+ tra:['transferir grupos (por ejemplo, fosfatos) a glúcidos o entre glúcidos: activar o construir azúcares','transferir grupos (acilo, fosfato) en el metabolismo de los lípidos','transferir grupos (fosfato, amino) entre aminoácidos o a otras proteínas; puede regular otras proteínas','transferir nucleótidos a la cadena en crecimiento (copia del ADN y del ARN)'],
+ lia:['romper o formar enlaces en glúcidos sin agua: típica de las rutas que degradan azúcares','eliminar o añadir grupos en lípidos sin agua ni oxidación','eliminar grupos de los aminoácidos, como el CO₂ (descarboxilación)','eliminar o añadir grupos en nucleótidos o en bases (función poco habitual)'],
+ iso:['convertir unos azúcares en sus isómeros (como en la glucólisis)','cambiar la posición de enlaces o grupos en lípidos','cambiar la forma de aminoácidos o de proteínas (isomerización de enlaces)','cambiar la topología del ADN (como al desenrollarlo en la replicación)']
+};
+function s8Where(){
+  var f=S8F[S8.fun].k,p=S8.pH,n=S8.sub===3,a;
+  if(p===0)a='el <b>estómago</b> (jugo gástrico, pH ≈ 2), el lugar donde las enzimas trabajan a pH muy ácido'+(f==='hid'?'':'. Para una función que no sea digestiva sería raro: casi ningún compartimento de la célula es tan ácido');
+  else if(p===1)a='los <b>lisosomas y las vacuolas</b> (pH ≈ 5), donde se degradan moléculas'+(f==='hid'?'':' (para otras funciones, compartimentos ligeramente ácidos de la célula)');
+  else if(p===2)a=f==='oxi'?'el <b>citoplasma</b> (pH ≈ 7) o la mitocondria, donde se obtiene energía':f==='hid'?'el <b>medio interno</b> o el citoplasma (pH ≈ 7)':(n?'el <b>núcleo</b> o el citoplasma (pH ≈ 7)':'el <b>citoplasma</b> (pH ≈ 7)');
+  else a=f==='hid'?'el <b>intestino delgado</b> (pH ≈ 8), donde actúan las enzimas del páncreas y del propio intestino':f==='oxi'?'la <b>matriz mitocondrial</b> (pH ≈ 8)':(n?'el <b>núcleo</b> o la matriz mitocondrial (pH ≈ 8)':'la <b>matriz mitocondrial</b> (pH ≈ 8)');
+  var t=['un organismo de <b>ambientes fríos</b>','un ser vivo de <b>clima templado</b> (plantas, hongos, bacterias, animales de sangre fría)','un <b>animal de sangre caliente</b> (mamíferos, aves), a temperatura corporal','un <b>microorganismo termófilo</b> (fuentes termales, géiseres)'][S8.T];
+  var warn='';
+  if((p===0||(p===3&&f==='hid'))&&S8.T!==2)warn='El estómago y el intestino de un mamífero están a ≈ 37 °C: con esta temperatura pensaríamos más bien en otro tipo de organismo.';
+  return {a:a,t:t,warn:warn};
+}
+function s8Report(){
+  var F=S8F[S8.fun],f=F.k,sub=S8S[S8.sub],w=s8Where(),h='';
+  h+='<b>Tu enzima: '+F.n.toLowerCase()+' de '+sub+'</b>, '+(S8.spec===0?'muy específica':'poco específica')+', de '+(S8.aff===0?'alta':'baja')+' afinidad.<br>';
+  h+='• <b>Qué hace:</b> '+F.def+' Con '+sub+', sería una enzima para '+S8ROLE[f][S8.sub]+'.<br>';
+  h+='• <b>Dónde podría actuar:</b> '+w.a+'. A '+[10,25,37,75][S8.T]+' °C: '+w.t+'.'+(w.warn?' <i>'+w.warn+'</i>':'')+'<br>';
+  h+='• <b>Afinidad:</b> '+(S8.aff===0?'Km baja: trabaja bien con poco sustrato, útil si el sustrato es escaso o hay que regular con precisión.':'Km alta: necesita mucho sustrato para ir deprisa; propia de enzimas cuyo sustrato es abundante.')+'<br>';
+  h+='• <b>Especificidad:</b> '+(S8.spec===0?'solo encaja un sustrato (centro activo muy ajustado).':'acepta varios sustratos parecidos (centro activo más flexible).')+'<br>';
+  if(S8.cof===0)h+='• <b>Cofactor:</b> ninguno; la enzima es activa solo con su parte proteica.'+(f==='oxi'?' <i>Es poco habitual: las oxidorreductasas suelen necesitar un cofactor (una coenzima como NAD⁺ o FAD, o un ion metálico).</i>':'')+'<br>';
+  else if(S8.cof===1)h+='• <b>Cofactor: ion metálico</b> (inorgánico, un oligoelemento de la dieta, como Mg²⁺, Fe²⁺ o Zn²⁺). Sin el oligoelemento, queda la apoenzima inactiva.<br>';
+  else h+='• <b>Cofactor: coenzima</b> (orgánica, muchas derivan de vitaminas del grupo B). Se modifica en la reacción y se regenera; sin la vitamina no hay coenzima y la enzima no funciona.'+(f==='hid'?' <i>Las hidrolasas digestivas suelen funcionar sin coenzima.</i>':'')+'<br>';
+  h+='• <b>Alosterismo:</b> '+(S8.alo===0?'no; actúa siempre que hay sustrato. Es lo habitual en enzimas digestivas.':'sí; un efector se une al sitio alostérico y la cambia entre forma activa e inactiva. Típico de enzimas que regulan una ruta metabólica (por ejemplo, el producto final puede frenarla).'+(f==='hid'&&S8.pH<2?' <i>En una enzima digestiva es poco habitual.</i>':''));
+  return h;
+}
+/* ---------- dibujo ---------- */
+function s8Mol(x,y,kind,al){
+  ctx.save();ctx.globalAlpha=al===undefined?1:al;
+  if(kind<3){
+    var c2=kind===0?'#8E4DA0':kind===1?'#B98ACB':'#A863B8';
+    dline(x-12,y,x+12,y,'#3B2A4A',4);circ(x-12,y,10,'#A863B8','#3B2A4A',2);circ(x+12,y,kind===1?7:10,c2,'#3B2A4A',2);
+    if(kind===2)circ(x+12,y-13,5,'#E7C6F0','#3B2A4A',1.5);
+  } else if(kind===3){
+    circ(x,y-11,9,'#2FA39A','#134E4A',2);circ(x-11,y+8,9,'#2FA39A','#134E4A',2);circ(x+11,y+8,9,'#2FA39A','#134E4A',2);
+  } else {ctx.fillStyle='#9CA3AF';ctx.strokeStyle='#374151';ctx.lineWidth=2;rr(x-14,y-12,28,24,6);ctx.fill();ctx.stroke()}
+  ctx.restore();
+}
+function s8Chart(x,y,w,h,title,xl,fn,mx,xmax,col,mlab,id){
+  ctx.save();rr(x,y,w,h,10);ctx.fillStyle='#F8FAFC';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='#CBD5E1';ctx.stroke();ctx.restore();
+  hotT(id,title,x+10,y+16,12.5,'#1F2937','left');
+  var a0=x+14,a1=x+w-10,b0=y+h-24,b1=y+36,i;
+  dline(a0,b1-4,a0,b0,'#1F2937',2);dline(a0,b0,a1+4,b0,'#1F2937',2);
+  ctx.save();ctx.strokeStyle=col;ctx.lineWidth=3.5;ctx.lineJoin='round';ctx.beginPath();
+  for(i=0;i<=60;i++){var v=i/60*xmax,px=a0+(a1-a0)*i/60,py=b0-(b0-b1)*fn(v);if(i)ctx.lineTo(px,py);else ctx.moveTo(px,py)}
+  ctx.stroke();ctx.restore();
+  if(mx!==null){var mxp=a0+(a1-a0)*mx/xmax;dline(mxp,b0,mxp,b0-(b0-b1)*fn(mx),col,2,[4,4]);circ(mxp,b0-(b0-b1)*fn(mx),5,'#FACC15',col,2.5);txt(mlab,Math.min(a1-14,Math.max(a0+16,mxp)),b0+11,11.5,col,true)}
+  txt(xl,(a0+a1)/2,y+h-5,10.5,'#6B7280',false);
+}
+function s8Mini(x,y,kind){ /* iconos de la reacción */
+}
+function s8React(x,y,f){
+  var A='#A863B8',B='#E08AA0',G='#4CC02F',H='#F59E0B',W='#74BDEF',ST='#3B2A4A';
+  function sp(px,py,r,c,l){circ(px,py,r,c,ST,2);if(l)txt(l,px,py+1,r*0.95,'#fff',true)}
+  function bar(px,py,q,r1,r2,c1,c2,l1,l2){dline(px-q,py,px+q,py,ST,4);sp(px-q,py,r1,c1,l1);sp(px+q,py,r2,c2,l2)}
+  function pl(px,py){txt('+',px,py,20,'#475569',true)}
+  function ar(px,py){dline(px-18,py,px+18,py,'#475569',3);ctx.save();ctx.fillStyle='#475569';ctx.beginPath();ctx.moveTo(px+22,py);ctx.lineTo(px+12,py-7);ctx.lineTo(px+12,py+7);ctx.closePath();ctx.fill();ctx.restore()}
+  function chip(px,py,t,c){ctx.font='700 12px "Segoe UI",Arial';var w=ctx.measureText(t).width+12;ctx.save();rr(px-w/2,py-10,w,20,10);ctx.fillStyle=c;ctx.fill();ctx.restore();txt(t,px,py+1,12,'#fff',true)}
+  var cx=x+195;
+  if(f==='hid'){bar(x+48,y,18,13,13,A,B,'A','B');pl(x+88,y);chip(x+122,y,'H₂O',W);ar(x+178,y);
+    sp(x+228,y,13,A,'A');circ(x+241,y-9,5,W,ST,1.5);pl(x+262,y);sp(x+292,y,13,B,'B');circ(x+305,y-9,5,W,ST,1.5)}
+  else if(f==='lig'){sp(x+30,y,13,A,'A');pl(x+58,y);sp(x+84,y,13,B,'B');pl(x+112,y);chip(x+144,y,'ATP',H);ar(x+194,y);bar(x+246,y,18,13,13,A,B,'A','B');chip(x+316,y,'ADP',H)}
+  else if(f==='oxi'){sp(x+36,y,14,A,'A');circ(x+30,y-17,5,H,ST,1.5);circ(x+44,y-17,5,H,ST,1.5);pl(x+72,y);sp(x+100,y,14,B,'B');ar(x+158,y);sp(x+216,y,14,A,'A');pl(x+250,y);sp(x+282,y,14,B,'B');circ(x+276,y-17,5,H,ST,1.5);circ(x+290,y-17,5,H,ST,1.5);txt('H',x+62,y-34,10,'#8A4F00',true)}
+  else if(f==='tra'){bar(x+48,y,18,13,13,A,'#F97316','A','X');pl(x+92,y);sp(x+124,y,13,B,'B');ar(x+182,y);sp(x+226,y,13,A,'A');pl(x+256,y);bar(x+300,y,18,13,13,B,'#F97316','B','X')}
+  else if(f==='lia'){bar(x+60,y,18,13,13,A,B,'A','B');ar(x+148,y);sp(x+210,y,13,A,'A');pl(x+244,y);sp(x+276,y,13,B,'B');chip(x+330,y,'sin H₂O ni ATP',W)}
+  else {bar(x+70,y,34,12,12,A,B,'A','B');circ(x+96,y,12,'#2FA39A',ST,2);txt('C',x+96,y+1,11,'#fff',true);ar(x+160,y);sp(x+214,y,12,B,'B');dline(x+226,y,x+254,y,ST,4);sp(x+266,y,12,A,'A');dline(x+278,y,x+300,y,ST,4);sp(x+312,y,12,'#2FA39A','C')}
+}
+function s8Frame(dt){
+  if(S8.view===1){s8Map(dt);return}
+  v3Update(dt,1.0);S8.t=(S8.t+dt/6)%1;
+  var F=S8F[S8.fun],f=F.k,u=S8.t,sc=0.95,EO=[0,-40,0],Zk=[0,1,2,1][S8.sub],Z=ezModel(Zk,false);
+  CAM.cx=300;CAM.cy=250;CAM.s=1.0;
+  var slot=add3(EO,[-48*sc,96*sc,0]),sb=add3(EO,[18*sc,104*sc,0]),site=s7Site(EO,sc);
+  var glow=seg(u,0.4,0.46)*(1-seg(u,0.56,0.62));
+  ezAt(Z,EO,sc,{amp:1.3,unf:0,chg:0,adj:0},{gray:0,glow:glow});
+  /* cofactor en su hueco */
+  if(S8.cof===1)q3s(slot,18*sc,AMB);
+  else if(S8.cof===2){q3b(add3(slot,[-12,0,0]),add3(slot,[12,0,0]),9,'#8A4F00');q3s(add3(slot,[-12,0,0]),14,[251,193,90]);q3s(add3(slot,[12,0,0]),14,[251,193,90])}
+  /* sitio alostérico y efector */
+  if(S8.alo){q3s(site,26,[252,230,180],0.3);q3s(site,16,[234,88,12])}
+  /* ciclo de la reacción según la función */
+  var a=sm(seg(u,0.02,0.28)),b=sm(seg(u,0.6,0.9)),from=[-300,170,0],fromR=[300,170,0],rs=15,inP=u>=0.28&&u<0.6,arc=[0,40*Math.sin(Math.PI*a),0];
+  var pos,prod=false;
+  function sub1(p){dumb3(p,0.1,0.15,2*rs,rs,PURP,PURP2,1,'#3B2A4A')}
+  function pr1(p,az){dumb3(p,az===undefined?0.1:az,0.15,2*rs,rs,PROD,PROD2,1,'#2F7A1B')}
+  if(f==='hid'||f==='lia'){
+    if(u<0.5){sub1(add3(mix3(from,sb,a),arc));if(f==='hid'&&u>0.1&&u<0.5){var wp=mix3([300,10,0],add3(sb,[10,-6,0]),sm(seg(u,0.15,0.42)));q3s(wp,9,WAT)}}
+    else if(u<0.9){var bb=sm(seg(u,0.5,0.9));q3s(add3(sb,[-14-bb*70,bb*150,0]),rs,PROD);q3s(add3(sb,[14+bb*70,bb*150,0]),rs,PROD)}
+  } else if(f==='lig'){
+    if(u<0.5){var a2=a;q3s(add3(mix3(from,add3(sb,[-14,0,0]),a2),arc),rs,PURP);q3s(add3(mix3(fromR,add3(sb,[14,0,0]),a2),arc),rs,PURP2);var ap=mix3([300,10,0],add3(sb,[0,-34,0]),sm(seg(u,0.15,0.42)));q3s(ap,10,AMB);if(u>0.2)tag3(ap,'ATP','#3B2300',11,0,-22)}
+    else if(u<0.9){var bb2=sm(seg(u,0.5,0.9));pr1(add3(sb,[0,bb2*190,0]));var ap2=add3(sb,[40+bb2*130,-34+bb2*40,0]);q3s(ap2,9,[251,193,90]);tag3(ap2,'ADP','#3B2300',11,0,-22)}
+  } else {
+    if(u<0.5)sub1(add3(mix3(from,sb,a),arc));
+    else if(u<0.9){var bb3=sm(seg(u,0.5,0.9));pr1(add3(sb,[0,bb3*190,0]),f==='iso'?1.3:0.1);
+      if(f==='oxi'){[-1,1].forEach(function(o){q3s(add3(sb,[o*14+bb3*o*60,-18-bb3*40,0]),7,AMB)})}
+      if(f==='tra'){q3s(add3(sb,[24+bb3*160,-10+bb3*10,0]),9,[249,115,22])}}
+    if(f==='tra'&&u<0.5)q3s(add3(mix3(from,sb,a),[22,-10,0]),9,[249,115,22],0.0);
+  }
+  q3flush();
+  /* rótulos de la enzima */
+  var cp=pr3(slot),sp=pr3(site),pk=pr3(sb);
+  if(S8.cof>0)lab3i(slot,S8.cof===1?'ion metálico':'coenzima',-150,60,'#8A4F00',13,'s8cof');
+  if(S8.alo)lab3i(site,'sitio alostérico',40,-85,'#8A4F00',13,'s8alo');
+  hotT('s8cls',F.n.toUpperCase()+' de '+S8S[S8.sub],300,56,18,'#0B4A7A','center');
+  txt(S8.spec===0?'muy específica':'poco específica',300,82,13,'#5B6472',false);
+  /* sustratos que acepta / no encajan */
+  ctx.save();rr(30,462,330,160,12);ctx.fillStyle='#F8FAFC';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='#CBD5E1';ctx.stroke();ctx.restore();
+  ctx.save();rr(372,462,215,160,12);ctx.fillStyle='#F8FAFC';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='#CBD5E1';ctx.stroke();ctx.restore();
+  hotT('s8sub','Sustratos que acepta ('+S8S[S8.sub]+')',46,484,13,'#14532D','left');
+  var acc=S8.spec===0?[0]:[0,1,2],rej=S8.spec===0?[1,3]:[3,4];
+  acc.forEach(function(k,i){var px=S8.spec===0?195:75+i*105;s8Mol(px,545,k);txt('✓',px,584,20,'#15803D',true)});
+  txt(S8.spec===0?'solo este':'varios parecidos',195,612,12,'#5B6472',false);
+  txt('No encajan',386,484,13,'#B91C1C',true,'left');
+  rej.forEach(function(k,i){var px=432+i*90;s8Mol(px,545,k,0.9);redX(px,545,12,0.9)});
+  txt(S8.spec===0?'ni siquiera uno parecido':'otras moléculas distintas',480,612,12,'#5B6472',false);
+  /* columna derecha */
+  ctx.save();rr(612,74,372,130,12);ctx.fillStyle='#F8FAFC';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='#CBD5E1';ctx.stroke();ctx.restore();
+  hotT('s8cls','Reacción que cataliza',628,92,13.5,'#1F2937','left');
+  s8React(616,142,f);
+  txt(F.def,798,186,11.5,'#5B6472',false);
+  var Tn=S8TV[S8.T],Pn=S8PV[S8.pH],K=S8.aff===0?15:45;
+  s8Chart(612,216,182,128,'Temperatura','temperatura (°C)',function(v){return v<=Tn?Math.exp(-Math.pow((v-Tn)/18,2)):Math.exp(-Math.pow((v-Tn)/5,2))},Tn,90,'#B91C1C',Tn+' °C','s8cond');
+  s8Chart(802,216,182,128,'pH','pH',function(v){return Math.exp(-Math.pow((v-Pn)/1.4,2))},Pn,14,'#15803D','pH '+Pn,'s8cond');
+  s8Chart(612,356,182,128,'Afinidad','[S]',function(v){return v/(K+v)},K,100,'#1D4ED8',S8.aff===0?'Km baja':'Km alta','s8aff');
+  ctx.save();rr(802,356,182,128,10);ctx.fillStyle='#F8FAFC';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle='#CBD5E1';ctx.stroke();ctx.restore();
+  hotT('s8cof','Cofactor y regulación',812,372,12.5,'#1F2937','left');
+  txt('Cofactor: '+['ninguno','ion metálico','coenzima'][S8.cof],812,402,12.5,S8.cof?'#8A4F00':'#6B7280',true,'left');
+  txt(['','(inorgánico)','(orgánica, de vitaminas)'][S8.cof],812,420,11.5,'#6B7280',false,'left');
+  txt('Alosterismo: '+(S8.alo?'sí':'no'),812,448,12.5,S8.alo?'#9A3412':'#6B7280',true,'left');
+  txt(S8.alo?'se regula con efectores':'actúa siempre',812,466,11.5,'#6B7280',false,'left');
+  var w=s8Where();
+  ctx.save();rr(612,496,372,126,12);ctx.fillStyle='#EEF5FB';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle='#2B7CB8';ctx.stroke();ctx.restore();
+  hotT('s8loc','Podría actuar en…',628,516,14,'#0B4A7A','left');
+  var loc=w.a.replace(/<\/?b>/g,'').split('. ')[0].replace(/\(.*?\)/g,'').replace(/,.*$/,'');
+  txt(loc,798,548,15,'#1F2937',true);
+  txt(['organismo de ambientes fríos','ser vivo de clima templado','animal de sangre caliente','microorganismo termófilo'][S8.T],798,570,13,'#5B6472',false);
+  var bx=s8Best()[0].e,bn=bx.n.length>30?bx.n.slice(0,29)+'…':bx.n;
+  txt('Ejemplo real parecido:',798,592,11.5,'#6B7280',false);
+  txt((bx.w?'★ ':'')+bn,798,609,13.5,'#0B4A7A',true);
+  hint3();
+  setInfo(s8Report()+s8ExampleHtml());
+  setLeg([['#BFD9F0','Enzima'],['#F59E0B','Cofactor'],['#EA580C','Efector'],LEGC.sub,LEGC.pro]);
+}
+function s8Refresh(){
+  sel(['s8f0','s8f1','s8f2','s8f3','s8f4','s8f5'],S8.fun);sel(['s8s0','s8s1','s8s2','s8s3'],S8.sub);sel(['s8e0','s8e1'],S8.spec);
+  sel(['s8t0','s8t1','s8t2','s8t3'],S8.T);sel(['s8p0','s8p1','s8p2','s8p3'],S8.pH);sel(['s8a0','s8a1'],S8.aff);sel(['s8c0','s8c1','s8c2'],S8.cof);sel(['s8o0','s8o1'],S8.alo);sel(['s8v0','s8v1'],S8.view);
+  $('s8des').style.display=S8.view?'none':'';
+}
+function s8Build(){
+  var map={f:'fun',s:'sub',e:'spec',t:'T',p:'pH',a:'aff',c:'cof',o:'alo'},cnt={f:6,s:4,e:2,t:4,p:4,a:2,c:3,o:2};
+  Object.keys(map).forEach(function(k){for(var i=0;i<cnt[k];i++)(function(i){$('s8'+k+i).onclick=function(){S8[map[k]]=i;S8.t=0;s8Refresh();infoLast=''}})(i)});
+  [0,1].forEach(function(i){$('s8v'+i).onclick=function(){S8.view=i;S8.t=0;s8Refresh();infoLast=''}});
+  s8Refresh();
+}
+
+
+/* ============================================================
+   Catálogo de enzimas reales (para «Diseña tu enzima») y mapa por clases
+   cls: 0 hidrolasa, 1 ligasa, 2 oxidorreductasa, 3 transferasa, 4 liasa, 5 isomerasa (mismo orden que S8F)
+   sub: 0 glúcidos, 1 lípidos, 2 proteínas, 3 ácidos nucleicos, 4 otra molécula
+   w: 1 = trabajada en clase (apuntes, presentación, preguntas de selectividad o bloque de ácidos nucleicos)
+   ============================================================ */
+var ENZ8=[];
+function E8(n,cls,sub,ph,T,cof,alo,sp,w,cofn,fn,loc){ENZ8.push({n:n,c:cls,s:sub,ph:ph,T:T,cof:cof,alo:alo,sp:sp,w:w,cofn:cofn,fn:fn,loc:loc})}
+/* HIDROLASAS */
+E8('Amilasa salival (ptialina)',0,0,6.8,37,1,0,1,1,'iones Ca²⁺ y Cl⁻','Inicia la digestión del almidón: lo rompe en trozos más pequeños (maltosa y dextrinas).','Boca (saliva)');
+E8('Amilasa pancreática',0,0,7,37,1,0,1,1,'iones Ca²⁺ y Cl⁻','Continúa la digestión del almidón hasta maltosa.','Intestino delgado (jugo pancreático)');
+E8('Sacarasa',0,0,6,37,0,0,0,0,'','Rompe la sacarosa en glucosa y fructosa para poder absorberlas.','Borde en cepillo del intestino delgado');
+E8('Lactasa',0,0,6,37,0,0,0,1,'','Rompe la lactosa en glucosa y galactosa. Su falta causa intolerancia a la lactosa.','Borde en cepillo del intestino delgado');
+E8('Lisozima',0,0,6.5,37,0,0,0,0,'','Rompe el peptidoglucano de la pared de las bacterias: es una defensa antibacteriana.','Lágrimas, saliva, moco y clara de huevo');
+E8('Celulasa',0,0,5,37,0,0,1,0,'','Rompe la celulosa en glucosa. Las personas no la fabricamos.','Microorganismos del rumen y hongos del suelo');
+E8('Amilasa de la cebada (germinación)',0,0,5.5,25,1,0,1,0,'ion Ca²⁺','Moviliza el almidón de reserva de la semilla para dar energía al embrión.','Endospermo de semillas que germinan');
+E8('Amilasa de Bacillus licheniformis',0,0,6.5,75,1,0,1,0,'ion Ca²⁺ (estabiliza)','Permite a la bacteria alimentarse del almidón; es muy estable al calor (se usa en la industria).','Bacilos de suelos y ambientes calientes');
+E8('Amilasa de Pseudoalteromonas (frío)',0,0,7,10,1,0,1,0,'iones Ca²⁺ y Cl⁻','Degrada el almidón a bajas temperaturas; es muy activa en frío pero poco estable al calor.','Bacteria de aguas antárticas');
+E8('α-Glucosidasa ácida lisosomal',0,0,4.5,37,0,0,0,0,'','Degrada el glucógeno dentro del lisosoma. Su falta causa la enfermedad de Pompe.','Lisosomas');
+E8('Pepsina',0,2,2,37,0,0,1,1,'','Rompe las proteínas en péptidos. Se activa con el ácido clorhídrico del estómago.','Estómago (jugo gástrico)');
+E8('Tripsina',0,2,8,37,0,0,0,1,'','Rompe las proteínas de la dieta en péptidos más pequeños (corta tras lisina y arginina).','Intestino delgado (jugo pancreático)');
+E8('Termolisina',0,2,8,75,1,0,1,0,'ion Zn²⁺ (y Ca²⁺ que la estabiliza)','Degrada proteínas para que la bacteria se alimente; funciona a 65–70 °C.','Bacilos termófilos de ambientes calientes');
+E8('Catepsina lisosomal',0,2,4.5,37,0,0,1,0,'','Degrada proteínas viejas o dañadas dentro del lisosoma (reciclaje celular).','Lisosomas');
+E8('Lipasa gástrica',0,1,4.5,37,0,0,1,1,'','Empieza la digestión de las grasas (triglicéridos).','Estómago');
+E8('Lipasa pancreática',0,1,8,37,1,0,1,1,'ion Ca²⁺ (y la proteína colipasa)','Rompe los triglicéridos en ácidos grasos y monoglicéridos, con ayuda de las sales biliares.','Intestino delgado (jugo pancreático)');
+E8('Lipasa ácida lisosomal',0,1,4.5,37,0,0,1,0,'','Degrada triglicéridos y colesterol esterificado dentro del lisosoma.','Lisosomas');
+E8('ADNasa pancreática (nucleasa)',0,3,7.5,37,1,0,1,1,'iones Ca²⁺ y Mg²⁺','Digiere el ADN de la dieta en nucleótidos.','Intestino delgado (jugo pancreático)');
+E8('ARNasa pancreática (nucleasa)',0,3,7.5,37,0,0,1,0,'','Digiere el ARN de la dieta en nucleótidos.','Intestino delgado (jugo pancreático)');
+E8('ADNasa II lisosomal',0,3,5,37,0,0,1,0,'','Degrada el ADN de las células muertas o fagocitadas.','Lisosomas de macrófagos');
+E8('Helicasa',0,3,7.5,37,1,0,1,1,'ion Mg²⁺ (hidroliza ATP)','Separa las dos cadenas del ADN rompiendo sus puentes de hidrógeno, con gasto de ATP (replicación).','Núcleo');
+E8('Acetilcolinesterasa',0,4,7.5,37,0,0,0,1,'','Hidroliza la acetilcolina para cortar la señal nerviosa en la sinapsis.','Sinapsis y unión neuromuscular');
+E8('Ureasa',0,4,7,37,1,0,0,0,'ion Ni²⁺','Rompe la urea en CO₂ y amoníaco. Permite a la bacteria Helicobacter pylori protegerse del ácido del estómago.','Bacterias, hongos y plantas');
+/* OXIDORREDUCTASAS */
+E8('Lactato deshidrogenasa',2,0,7.4,37,2,0,0,1,'coenzima NAD⁺/NADH','Convierte piruvato en lactato y regenera NAD⁺ (fermentación láctica).','Citoplasma (músculo en ejercicio intenso)');
+E8('Glucosa oxidasa',2,0,5.5,25,2,0,0,1,'coenzima FAD','Oxida la glucosa y produce H₂O₂, que actúa como antimicrobiano.','Hongos (Aspergillus) y miel');
+E8('Alcohol deshidrogenasa',2,4,8.5,37,2,0,1,1,'coenzima NAD⁺ y ion Zn²⁺','Oxida el etanol a acetaldehído en el hígado; en levaduras hace la reacción inversa (fermentación alcohólica).','Citoplasma del hígado');
+E8('Polifenoloxidasa',2,4,6.5,25,1,0,1,1,'ion Cu²⁺','Oxida compuestos fenólicos y oscurece la fruta cortada (pardeamiento); defiende a la planta.','Plantas (manzana, patata, plátano)');
+E8('Catalasa',2,4,7,37,2,0,0,0,'grupo hemo con hierro (cofactor orgánico)','Descompone el agua oxigenada (H₂O₂), tóxica, en agua y oxígeno.','Peroxisomas (hígado)');
+E8('Acil-CoA deshidrogenasa',2,1,8,37,2,0,1,0,'coenzima FAD','Primer paso de la β-oxidación: oxida los ácidos grasos para obtener energía.','Matriz mitocondrial');
+E8('Glutamato deshidrogenasa',2,2,8,37,2,1,0,0,'coenzima NAD⁺/NADP⁺','Desamina el glutamato (aminoácido) y libera amonio. Alostérica: la activa el ADP y la inhibe el GTP.','Matriz mitocondrial (hígado, riñón)');
+E8('Xantina oxidasa',2,3,7.5,37,2,0,0,0,'coenzima FAD y molibdeno','Degrada las bases púricas de los ácidos nucleicos hasta ácido úrico.','Citoplasma (hígado e intestino)');
+E8('Ribonucleótido reductasa',2,3,7.5,37,1,1,0,0,'ion Fe','Convierte ribonucleótidos en desoxirribonucleótidos (los ladrillos del ADN). La regulan ATP y dATP.','Citoplasma de células en división');
+/* TRANSFERASAS */
+E8('Hexoquinasa',3,0,7.5,37,1,1,0,1,'ion Mg²⁺','Pasa un fosfato del ATP a la glucosa: primer paso de la glucólisis. La frena su producto.','Citoplasma');
+E8('Fosfofructoquinasa-1',3,0,7.5,37,1,1,0,1,'ion Mg²⁺','Fosforila la fructosa-6-fosfato. Es el punto de control de la glucólisis: la frena el ATP abundante.','Citoplasma');
+E8('Glucógeno sintasa',3,0,7.5,37,0,1,0,0,'','Añade glucosas a la cadena de glucógeno (reserva de glúcidos). La activa la glucosa-6-fosfato.','Citoplasma (hígado y músculo)');
+E8('Diacilglicerol aciltransferasa',3,1,7.5,37,0,0,0,0,'','Añade el último ácido graso para formar triglicéridos.','Retículo endoplásmico (adipocitos, intestino, hígado)');
+E8('Transaminasas',3,2,7.5,37,2,0,0,1,'coenzima fosfato de piridoxal (vitamina B6)','Pasan el grupo amino de un aminoácido a un cetoácido (síntesis y degradación de aminoácidos). En sangre, indican daño hepático.','Citoplasma y mitocondria (hígado)');
+E8('Proteína quinasa A',3,2,7.5,37,1,1,0,1,'ion Mg²⁺','Fosforila proteínas para activarlas o apagarlas (regulación celular). La activa el AMPc.','Citoplasma');
+E8('ADN polimerasa',3,3,7.5,37,1,0,0,1,'ion Mg²⁺','Copia el ADN añadiendo nucleótidos a la cadena nueva (replicación).','Núcleo');
+E8('ARN polimerasa',3,3,7.9,37,1,0,0,1,'iones Mg²⁺ y Zn²⁺','Sintetiza ARN a partir del ADN (transcripción).','Núcleo');
+E8('Taq ADN polimerasa',3,3,8.5,75,1,0,0,0,'ion Mg²⁺','Copia el ADN a 72 °C en la bacteria termófila Thermus aquaticus; se usa en la PCR.','Bacteria de fuentes termales');
+/* LIASAS */
+E8('Anhidrasa carbónica',4,4,7.5,37,1,0,0,1,'ion Zn²⁺','Une CO₂ y agua (H₂CO₃): transporta el CO₂ y regula el pH de la sangre.','Eritrocitos, riñón y estómago');
+E8('Aldolasa',4,0,7.5,37,0,0,0,0,'','Rompe la fructosa-1,6-bisfosfato en dos triosas (glucólisis).','Citoplasma');
+E8('Rubisco',4,0,8,25,1,0,0,0,'ion Mg²⁺','Fija el CO₂ al unirlo a la ribulosa-1,5-bisfosfato en la fotosíntesis (ciclo de Calvin).','Estroma del cloroplasto');
+E8('Piruvato descarboxilasa',4,0,6,25,2,0,0,1,'coenzima pirofosfato de tiamina (vitamina B1) y Mg²⁺','Quita CO₂ al piruvato: fermentación alcohólica (pan, vino, cerveza).','Citoplasma de levaduras');
+E8('Isocitrato liasa',4,1,7.5,25,1,0,0,0,'ion Mg²⁺','Convierte las grasas de la semilla en glúcidos al germinar (ciclo del glioxilato).','Glioxisomas de semillas oleaginosas');
+E8('Histidina descarboxilasa',4,2,7,37,2,0,0,1,'coenzima fosfato de piridoxal (vitamina B6)','Quita CO₂ a la histidina y forma histamina.','Mastocitos y células del estómago');
+E8('Orotidilato descarboxilasa',4,3,7,37,0,0,0,0,'','Elimina CO₂ para formar UMP (síntesis de pirimidinas). Es muy eficaz y no necesita cofactor.','Citoplasma');
+/* ISOMERASAS */
+E8('Fosfoglucosa isomerasa',5,0,7.5,37,0,0,0,1,'','Transforma la glucosa-6-fosfato en fructosa-6-fosfato (glucólisis).','Citoplasma');
+E8('Triosa fosfato isomerasa',5,0,7.5,37,0,0,0,0,'','Interconvierte dos triosas en la glucólisis; es de las más rápidas.','Citoplasma');
+E8('Enoil-CoA isomerasa',5,1,8,37,0,0,0,0,'','Reordena dobles enlaces en la β-oxidación de los ácidos grasos insaturados.','Matriz mitocondrial');
+E8('Proteína disulfuro isomerasa',5,2,7.2,37,0,0,0,0,'','Reorganiza puentes disulfuro para que las proteínas se plieguen bien.','Retículo endoplásmico');
+E8('Topoisomerasa II',5,3,7.5,37,1,0,0,1,'ion Mg²⁺ (usa ATP)','Corta y vuelve a unir el ADN para eliminar tensiones de superenrollamiento (replicación).','Núcleo');
+/* LIGASAS */
+E8('ADN ligasa',1,3,7.5,37,1,0,0,1,'ion Mg²⁺','Une fragmentos de ADN (de Okazaki) y repara roturas.','Núcleo');
+E8('Aminoacil-ARNt sintetasa',1,2,7.5,37,1,0,0,0,'ion Mg²⁺','Une cada aminoácido a su ARNt con gasto de ATP (traducción).','Citoplasma');
+E8('Acetil-CoA carboxilasa',1,1,7.5,37,2,1,0,0,'coenzima biotina (vitamina B7)','Primer paso de la síntesis de ácidos grasos. La activa el citrato.','Citoplasma (hígado y tejido adiposo)');
+E8('Piruvato carboxilasa',1,0,7.5,37,2,1,0,0,'coenzima biotina (vitamina B7)','Convierte piruvato en oxalacetato (gluconeogénesis). La activa el acetil-CoA.','Matriz mitocondrial (hígado)');
+E8('Glutamina sintetasa',1,2,7.5,37,1,1,0,0,'ion Mg²⁺','Une amonio al glutamato y forma glutamina (retiene el amonio).','Citoplasma (cerebro, hígado)');
+
+/* ---------- selección del ejemplo más parecido ---------- */
+function s8Best(){
+  var TV=S8TV[S8.T],PV=S8PV[S8.pH],L=[];
+  ENZ8.forEach(function(e){
+    if(e.c!==S8.fun)return;
+    var s=100,core=0,d=Math.abs(e.ph-PV);
+    if(e.s===S8.sub){s+=30;core++}else if(e.s===4)s+=6;
+    s+=Math.max(0,20-9*d);if(d<=1.2)core++;
+    if(e.T===TV){s+=15;core++}else if(Math.abs(e.T-TV)<=15)s+=4;
+    if(e.cof===S8.cof){s+=12;core++}
+    if(e.alo===S8.alo){s+=8;core++}
+    if(e.sp>=0&&e.sp===S8.spec)s+=4;
+    if(e.w)s+=10;
+    L.push({e:e,s:s,core:core})
+  });
+  L.sort(function(a,b){return b.s-a.s});
+  return L;
+}
+function s8Cmp(e){
+  var TV=S8TV[S8.T],PV=S8PV[S8.pH],ok=[],no=[];
+  (e.s===S8.sub?ok:no).push(e.s===S8.sub?'sustrato':('actúa sobre '+(e.s===4?'otra molécula':S8S[e.s])+', no sobre '+S8S[S8.sub]));
+  (Math.abs(e.ph-PV)<=1.2?ok:no).push(Math.abs(e.ph-PV)<=1.2?'pH':('pH óptimo ≈ '+String(e.ph).replace('.',',')));
+  (e.T===TV?ok:no).push(e.T===TV?'temperatura':('temperatura ≈ '+e.T+' °C'));
+  (e.cof===S8.cof?ok:no).push(e.cof===S8.cof?'cofactor':('cofactor: '+['ninguno','ion metálico','coenzima'][e.cof]));
+  (e.alo===S8.alo?ok:no).push(e.alo===S8.alo?'alosterismo':(e.alo?'es alostérica':'no es alostérica'));
+  return {ok:ok,no:no};
+}
+function s8ExampleHtml(){
+  var L=s8Best(),b=L[0],e=b.e,c=s8Cmp(e),h='<hr style="border:0;border-top:1.5px solid #B8D2E6;margin:7px 0">';
+  h+=(b.core===5?'<b>¡Tu enzima coincide con una real!</b> ':'<b>La enzima real que más se parece a la tuya:</b> ')+'<b style="color:#0B4A7A">'+e.n+'</b>'+(e.w?' ★ <i>(trabajada en clase)</i>':'')+' — '+S8F[e.c].n.toLowerCase()+'.<br>';
+  h+='• <b>Función en el organismo:</b> '+e.fn+'<br>• <b>Dónde actúa:</b> '+e.loc+'.<br>';
+  h+='• <b>Cofactor:</b> '+(e.cof===0?'ninguno.':e.cofn+'.')+'<br>';
+  h+='• <b>Coincide en:</b> '+(c.ok.length?c.ok.join(', '):'—')+'.'+(c.no.length?'<br>• <b>Se diferencia en:</b> '+c.no.join('; ')+'.':'');
+  var o=L.slice(1).filter(function(x){return x.e.s===S8.sub&&x.s>=L[0].s-45}).slice(0,3);
+  if(o.length)h+='<br>• <b>Otros ejemplos:</b> '+o.map(function(x){return x.e.n+(x.e.w?' ★':'')}).join(' · ')+'.';
+  h+='<br><span style="color:#6B7280;font-size:11.5px">★ = enzimas que hemos trabajado. Si no hay una enzima que coincida en todo, se muestra la más parecida.</span>';
+  return h;
+}
+/* ---------- mapa de enzimas por clase y sustrato ---------- */
+var S8M={c:0,s:0};
+function s8Cell(c,s){return ENZ8.filter(function(e){return e.c===c&&e.s===s})}
+function s8MapHtml(){
+  var L=s8Cell(S8M.c,S8M.s).sort(function(a,b){return (b.w-a.w)||(a.n<b.n?-1:1)});
+  var h='<b>'+S8F[S8M.c].n+'s · '+(S8M.s===4?'otras moléculas':S8S[S8M.s])+'</b> ('+L.length+')<br>';
+  if(!L.length)return h+'No hay ejemplos en esta casilla: es una combinación poco habitual o que no hemos incluido.';
+  L.forEach(function(e){
+    h+='<div style="margin:5px 0 0;padding-top:4px;border-top:1px solid #C7D2DE"><b>'+e.n+'</b>'+(e.w?' ★':'')+'<br>'+e.fn+'<br><span style="color:#5B6472;font-size:12px">Actúa en: '+e.loc+'. pH ≈ '+String(e.ph).replace('.',',')+'; '+e.T+' °C; cofactor: '+(e.cof===0?'ninguno':e.cofn)+(e.alo?'; alostérica':'')+'.</span></div>'
+  });
+  return h+'<br><span style="color:#6B7280;font-size:11.5px">★ = trabajadas en clase.</span>';
+}
+function s8Map(dt){
+  var cols=['Glúcidos','Lípidos','Proteínas','Ácidos nucleicos','Otras moléculas'],x0=190,y0=112,cw=158,rh=84,i,j;
+  txt('Mapa de enzimas por clase y sustrato',500,40,19,'#0B4A7A',true);
+  txt('Pulsa una casilla para ver sus enzimas. ★ = las que hemos trabajado.',500,66,13,'#5B6472',false);
+  cols.forEach(function(c,j){txt(c,x0+j*cw+cw/2,y0-12,14,'#1F2937',true)});
+  for(i=0;i<6;i++){
+    txt(S8F[i].n+'s',x0-12,y0+i*rh+rh/2,14,'#0B4A7A',true,'right');
+    for(j=0;j<5;j++){
+      var L=s8Cell(i,j),on=(S8M.c===i&&S8M.s===j),x=x0+j*cw+4,y=y0+i*rh+4,w=cw-8,h=rh-8;
+      ctx.save();rr(x,y,w,h,10);ctx.fillStyle=on?'#FFF7E6':(L.length?'#EEF5FB':'#F8FAFC');ctx.fill();ctx.lineWidth=on?3.5:1.5;ctx.strokeStyle=on?'#B45309':(L.length?'#9CC3E0':'#E2E8F0');ctx.stroke();ctx.restore();
+      if(!L.length){txt('—',x+w/2,y+h/2,18,'#CBD5E1',false);continue}
+      txt(L.length+(L.length===1?' enzima':' enzimas'),x+8,y+14,11,'#6B7280',true,'left');
+      var ws=L.filter(function(e){return e.w}),pool=ws.length?ws:L,k;
+      for(k=0;k<Math.min(3,pool.length);k++){var nm=pool[k].n;if(nm.length>25)nm=nm.slice(0,24)+'…';txt((pool[k].w?'★ ':'')+nm,x+8,y+30+k*14,10.5,pool[k].w?'#0B4A7A':'#374151',!!pool[k].w,'left')}
+      if(L.length>3||(ws.length&&L.length>ws.length&&L.length>3))txt('+ '+(L.length-Math.min(3,pool.length))+' más',x+w-8,y+h-8,10.5,'#6B7280',false,'right');
+      S1.hits.push({x:x,y:y,w:w,h:h,fn:(function(a,b){return function(){S8M.c=a;S8M.s=b;infoLast=''}})(i,j)});
+    }
+  }
+  hint3();
+  setInfo(s8MapHtml());
+  setLeg([['#EEF5FB','Casilla con enzimas'],['#FFF7E6','Casilla elegida']]);
 }
 
 
@@ -2270,6 +2761,14 @@ INFO.l3kmb={t:'Km baja',img:function(){iCurve(function(x){return x/(15+x)},0,100
   pts:[['Qué significa','La enzima llega a la mitad de su velocidad máxima (½ Vmax) con poco sustrato.'],['Afinidad','Mucha: se une al sustrato con facilidad.'],['En la mezcla','Las enzimas se ocupan enseguida, incluso con [S] baja.']]};
 INFO.l3kma={t:'Km alta',img:function(){iCurve(function(x){return x/(45+x)},0,100,null,false,'[S]','#C2410C');ctx.save();ctx.strokeStyle='#C2410C';ctx.setLineDash([4,4]);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(60,18+140-0.5*134);ctx.lineTo(60+400*45/100,18+140-0.5*134);ctx.lineTo(60+400*45/100,158);ctx.stroke();ctx.restore();txt('Km alta',60+400*45/100,172,12,'#C2410C',true)},
   pts:[['Qué significa','Hace falta mucho sustrato para llegar a ½ Vmax.'],['Afinidad','Poca: se une al sustrato con más dificultad.'],['En la mezcla','Las enzimas tardan en ocuparse: necesitan [S] alta para saturarse.']]};
+INFO.l5time={t:'Actividad de la mezcla con el tiempo',pts:[['Qué muestra','La actividad real de las enzimas de la mezcla a medida que pasa el tiempo (100 % = sin inhibidor).'],['Irreversible','Cada inhibidor que se une inactiva una enzima para siempre: la actividad va cayendo y no se recupera, ni con más sustrato ni retirando el inhibidor.'],['Reversible','Con un inhibidor reversible, la actividad se estabiliza en un valor menor (equilibrio) y se recupera al retirarlo.']]};
+INFO.s8cls={t:'Función y clase de enzima',pts:[['Qué eliges','El tipo de reacción que cataliza: es lo que define su clase (hidrolasa, ligasa, oxidorreductasa, transferasa, liasa o isomerasa).'],['El dibujo','Muestra la reacción de forma esquemática (A y B son moléculas cualquiera) y la enzima la repite en bucle.'],['Nombre','El nombre suele terminar en «-asa» y recuerda su función.']]};
+INFO.s8sub={t:'Sustrato y especificidad',pts:[['Sustrato','La molécula sobre la que actúa: glúcidos, lípidos, proteínas o ácidos nucleicos.'],['Muy específica','Solo encaja un sustrato: el centro activo está muy ajustado (como llave y cerradura).'],['Poco específica','Acepta varios sustratos parecidos: el centro activo es más flexible. Las moléculas distintas no encajan nunca.']]};
+INFO.s8cond={t:'Temperatura y pH óptimos',pts:[['Óptimo','Cada enzima tiene una temperatura y un pH en los que funciona mejor.'],['Temperatura','Por debajo del óptimo va más lenta (sin dañarse); por encima se desnaturaliza y la actividad cae en picado.'],['pH','Se aleja del óptimo hacia los dos lados y pierde actividad. Su valor suele coincidir con el del lugar donde actúa.']]};
+INFO.s8aff={t:'Afinidad por el sustrato',pts:[['Km baja','Alta afinidad: llega a la mitad de su velocidad máxima con poco sustrato.'],['Km alta','Baja afinidad: necesita mucho sustrato para llegar a la mitad.'],['Vmax','Es la misma si hay la misma cantidad de enzima; la afinidad cambia la Km, no la Vmax.']]};
+INFO.s8cof={t:'Cofactor y regulación',pts:[['Cofactor','Componente no proteico necesario para algunas enzimas: un ion metálico (oligoelemento, inorgánico) o una coenzima (orgánica, muchas derivan de vitaminas).'],['Alosterismo','Si la enzima es alostérica, un efector se une a un sitio distinto del centro activo y la cambia entre forma activa e inactiva.'],['En el diseño','Elige si tu enzima necesita cofactor y si debe poder regularse.']]};
+INFO.s8alo={t:'Sitio alostérico',pts:[['Qué es','Lugar de la enzima, distinto del centro activo, donde se une el efector.'],['Efecto','Un activador estabiliza la forma activa; un inhibidor, la inactiva.'],['Uso','Típico de enzimas que controlan una ruta metabólica.']]};
+INFO.s8loc={t:'Dónde podría actuar',pts:[['Cómo se deduce','Del pH, la temperatura y la función elegidos: cada compartimento del cuerpo o del ambiente tiene sus condiciones.'],['Es una sugerencia','El lugar se deduce de tus elecciones. Debajo, el simulador propone la enzima real más parecida como ejemplo; no hay una enzima real para cada combinación.'],['Prueba','Cambia el pH o la temperatura y observa cómo cambia el lugar posible.']]};
 
 /* ============================================================
    Control general
@@ -2280,7 +2779,8 @@ var STATIONS=[
  {n:'Cinética',c:'c3',note:'Las enzimas se ocupan y se liberan al azar; la curva de la derecha es la teórica.',enter:function(){camSet(0.3,0.62);s3View(S3.view)},frame:function(dt){s3Frame(dt)}},
  {n:'Inhibidores',c:'c5',note:'Prueba cada tipo con poco y con mucho sustrato, y con poco y con mucho inhibidor.',enter:function(){camSet(0.3,0.62);s5Enter()},frame:function(dt){s5Frame(dt)}},
  {n:'Cofactores',c:'c6',note:'Los símbolos de los cofactores son ejemplos; la idea es la misma para cualquier ion o coenzima.',enter:function(){s6Refresh();s6Restart();camSet(0.3,0.7)},frame:function(dt){s6Frame(dt)}},
- {n:'Alosterismo',c:'c7',note:'Esquema: cada enzima pasa de una forma a otra al azar; el efector cambia la proporción de cada forma.',enter:function(){S7.cyc=0;S7.dec=false;camSet(0.3,0.7);s7View(S7.view)},frame:function(dt){s7Frame(dt)}}
+ {n:'Alosterismo',c:'c7',note:'Esquema: cada enzima pasa de una forma a otra al azar; el efector cambia la proporción de cada forma.',enter:function(){S7.cyc=0;S7.dec=false;camSet(0.3,0.7);s7View(S7.view)},frame:function(dt){s7Frame(dt)}},
+ {n:'Diseña tu enzima',c:'c8',note:'Es un ejercicio de diseño: el informe sugiere funciones y lugares posibles y propone una enzima real parecida como ejemplo (la más cercana a tus elecciones; no existe una para cada combinación).',enter:function(){camSet(0.3,0.7);S8.t=0},frame:function(dt){s8Frame(dt)}}
 ];
 var cur=0;
 function buildTabs(){var h='';STATIONS.forEach(function(s,i){h+='<button id="tab'+i+'">'+(i+1)+' · '+s.n+'</button>'});$('tabs').innerHTML=h;
@@ -2292,7 +2792,7 @@ function go(i){
   setEq(null);infoLast='';
   STATIONS[i].enter();
 }
-function build(){buildTabs();popBuild();s1Build();s1ViewBuild();s2Build();s3Build();s5Build();s6Build();s7Build();$('vre').onclick=v3Reset}
+function build(){buildTabs();popBuild();s1Build();s1ViewBuild();s2Build();s3Build();s5Build();s6Build();s7Build();s8Build();$('vre').onclick=v3Reset}
 /* ---------- ratón / táctil (estación 1: arrastrar sustratos; en las demás, girar el modelo 3D) ---------- */
 function pt(e){var r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)/scale,y:(e.clientY-r.top)/scale}}
 var downPt=null;
@@ -2329,7 +2829,7 @@ function frame(now){
 }
 build();resize();go(0);requestAnimationFrame(frame);
 setTimeout(resize,60);
-window.__go=go;window.__S1=S1;window.__S1c=S1c;window.__S1b=S1b;window.__S2=S2;window.__L3=L3;window.__S3=S3;window.__L5=L5;window.__S5=S5;window.__S6=S6;window.__S7=S7;window.__V3=V3;window.__s1Attempt=s1Attempt;
+window.__go=go;window.__S1=S1;window.__S1c=S1c;window.__S1b=S1b;window.__S2=S2;window.__L3=L3;window.__S3=S3;window.__L5=L5;window.__S5=S5;window.__S6=S6;window.__S7=S7;window.__S8=S8;window.__V3=V3;window.__s1Attempt=s1Attempt;
 
 </script>
 </body>
